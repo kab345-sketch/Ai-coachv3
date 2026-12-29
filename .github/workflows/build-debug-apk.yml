@@ -48,6 +48,20 @@ jobs:
           mkdir -p android/gradle/wrapper
 
           cat <<'EOF' > android/settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
           rootProject.name = "AI Coach"
           include ':app'
           EOF
@@ -231,13 +245,15 @@ jobs:
           fi
 
       - name: Ensure Gradle wrapper script exists
-        working-directory: android
         run: |
           set -euo pipefail
-          if [ ! -f gradlew ]; then
-            gradle wrapper --gradle-version 8.7 --distribution-type bin
+          if [ ! -f android/gradlew ]; then
+            TMP_WRAPPER=$(mktemp -d)
+            gradle wrapper --gradle-version 8.7 --distribution-type bin --project-dir "$TMP_WRAPPER"
+            cp -r "$TMP_WRAPPER/gradlew" "$TMP_WRAPPER/gradle" android/
+            rm -rf "$TMP_WRAPPER"
           fi
-          chmod +x gradlew
+          chmod +x android/gradlew
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
