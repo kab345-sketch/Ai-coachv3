@@ -19,8 +19,14 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Android SDK paths
+        run: |
+          set -e
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          ls -la "$SDK_ROOT" || true
 
       - name: Generate Android project from index.html
         run: |
@@ -175,6 +181,15 @@ jobs:
           EOF
 
           cp index.html android/app/src/main/assets/index.html
+          echo "sdk.dir=${ANDROID_HOME}" > android/local.properties
+
+      - name: Install SDK packages if missing
+        run: |
+          set -e
+          if [ ! -d "$ANDROID_HOME/platforms/android-34" ] || [ ! -d "$ANDROID_HOME/build-tools/34.0.0" ]; then
+            yes | sdkmanager --licenses >/dev/null || true
+            sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          fi
 
       - name: Build Debug APK
         working-directory: android
