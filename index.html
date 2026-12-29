@@ -3,1296 +3,433 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>AI Coach — Intervals Sync (v16.12)</title>
+  <title>AI Coach</title>
   <style>
     :root {
       --bg: #0b0f17;
-      --card: #131a26;
+      --card: #121925;
+      --surface: #0c121c;
       --muted: #94a3b8;
       --text: #f1f5f9;
       --accent: #38bdf8;
       --ok: #22c55e;
       --warn: #f59e0b;
-      --bad: #ef4444;
-      --border: #243044;
+      --danger: #ef4444;
+      --border: #233044;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px 16px 104px; }
-    h1 { font-size: 1.15rem; margin: 0; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px 14px 92px; }
+    h1 { font-size: 1.08rem; margin: 0; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .pill { background: #1c2638; border: 1px solid var(--border); padding: 5px 10px; border-radius: 999px; font-size: 0.82rem; color: var(--muted); }
+    .between { justify-content: space-between; }
+    .pill { background: #1a2436; border: 1px solid var(--border); padding: 4px 9px; border-radius: 999px; font-size: 0.78rem; color: var(--muted); }
     .pill.ok { color: var(--ok); border-color: rgba(34,197,94,0.4); }
-    .pill.warn { color: var(--warn); border-color: rgba(245,158,11,0.4); }
-    .pill.bad { color: var(--bad); border-color: rgba(239,68,68,0.4); }
-    button { background: var(--accent); color: #051018; border: 0; border-radius: 10px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
+    .pill.warn { color: var(--warn); border-color: rgba(245,158,11,0.45); }
+    button { background: var(--accent); color: #051018; border: 0; border-radius: 10px; padding: 9px 12px; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.secondary { background: #1f2a3d; color: var(--text); border: 1px solid var(--border); }
-    button.danger { background: #3a161b; color: #fecaca; border: 1px solid rgba(239,68,68,0.5); }
+    button.secondary { background: #1a2436; color: var(--text); border: 1px solid var(--border); }
     button.okbtn { background: #14532d; color: #dcfce7; border: 1px solid rgba(34,197,94,0.5); }
-    input, select, textarea { width: 100%; background: #0c121c; color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; margin-top: 4px; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 10px; }
+    button.danger { background: #3a161b; color: #fecaca; border: 1px solid rgba(239,68,68,0.5); }
+    input, select, textarea { width: 100%; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-top: 4px; font-size: 0.9rem; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .nav { position: fixed; left: 0; right: 0; bottom: 0; background: #0f1622; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 20; padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: 0 -6px 20px rgba(0,0,0,0.35); }
-    .nav button { background: transparent; color: var(--muted); border-radius: 0; padding: 15px 4px 16px; font-size: 0.82rem; min-height: 56px; display: flex; align-items: center; justify-content: center; }
-    .nav button.active { color: var(--accent); border-top: 3px solid var(--accent); background: rgba(56,189,248,0.08); }
+    .small { font-size: 0.82rem; color: var(--muted); }
     .hidden { display: none !important; }
-    .small { font-size: 0.85rem; color: var(--muted); }
-    pre { background: #0a0f18; border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 0.78rem; overflow-x: auto; white-space: pre-wrap; }
-    .msg { padding: 10px; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--border); font-size: 0.86rem; line-height: 1.45; }
-    .msg.user { background: #162236; }
-    .msg.ai { background: #0e1522; }
-    .pending-box { background: #1d1518; border: 1px solid rgba(245,158,11,0.5); border-radius: 12px; padding: 12px; margin-top: 10px; }
-    .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 0.76rem; color: var(--muted); }
-    .legend span { display: inline-flex; align-items: center; gap: 4px; }
-    .subtabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
-    .subtabs button { background: #141c2b; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 7px 12px; font-size: 0.8rem; white-space: nowrap; flex: 0 0 auto; }
-    .subtabs button.active { background: rgba(56,189,248,0.16); color: var(--accent); border-color: var(--accent); }
-    .status-banner { background: #0d131d; border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; margin-top: 10px; }
-    .status-banner strong { display: block; font-size: 0.95rem; }
-    .pmc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-    .pmc-box { background: #0d131d; border: 1px solid var(--border); border-radius: 10px; padding: 9px; }
-    .pmc-box .lbl { font-size: 0.75rem; color: var(--muted); }
-    .pmc-box .num { font-size: 1.05rem; font-weight: 700; margin-top: 2px; }
-    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .btn-group button { flex: 1 1 auto; }
-    .toast-banner { position: fixed; top: 14px; left: 12px; right: 12px; z-index: 60; background: #102033; border: 1px solid var(--accent); border-radius: 14px; padding: 12px 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.45); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .toast-banner strong { display: block; font-size: 0.92rem; color: var(--text); }
-    .toast-banner .sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
-    .analysis-modal { position: fixed; left: 12px; right: 12px; bottom: 76px; z-index: 45; border-color: var(--ok); max-height: 76vh; overflow-y: auto; }
-    .analysis-box { background: #0c121c; border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-top: 8px; font-size: 0.85rem; line-height: 1.45; }
-    #chatLog { max-height: 300px; overflow-y: auto; padding-right: 4px; }
-    .cal-strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
-    .cal-day-card { flex: 0 0 84px; background: #0d131d; border: 1px solid var(--border); border-radius: 12px; padding: 9px 8px; text-align: left; scroll-snap-align: start; cursor: pointer; display: flex; flex-direction: column; gap: 4px; min-height: 92px; }
-    .cal-day-card.active { border-color: var(--accent); background: #132236; box-shadow: 0 0 0 1px rgba(56,189,248,0.35); }
-    .cal-day-card.today { border-style: dashed; }
-    .cal-dow { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
-    .cal-num { font-size: 1rem; font-weight: 700; color: var(--text); }
-    .cal-dots { display: flex; gap: 4px; flex-wrap: wrap; margin-top: auto; }
-    .cal-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
-    .cal-item { background: #0c121c; border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; cursor: pointer; }
-    .cal-badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
-    .cal-badge.plan { background: rgba(56,189,248,0.16); color: var(--accent); border: 1px solid rgba(56,189,248,0.4); }
-    .cal-badge.done { background: rgba(34,197,94,0.16); color: var(--ok); border: 1px solid rgba(34,197,94,0.4); }
-    .cal-badge.rpe { background: rgba(245,158,11,0.16); color: var(--warn); border: 1px solid rgba(245,158,11,0.4); }
-    .detail-modal { position: fixed; left: 12px; right: 12px; bottom: 84px; z-index: 80; border-color: var(--accent); max-height: 76vh; overflow-y: auto; box-shadow: 0 14px 36px rgba(0,0,0,0.6); }
-    .info-btn { background: #1c2638; color: var(--accent); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }
-    .conn-status-box { background: #0c121c; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 0.84rem; line-height: 1.5; }
-    .session-compact { padding: 12px 14px; }
-    .session-compact label { margin-top: 6px; font-size: 0.8rem; }
-    .session-compact input, .session-compact select { padding: 7px 9px; font-size: 0.86rem; }
-    .sync-menu { margin-top: 8px; background: #0c121c; border: 1px solid var(--border); border-radius: 12px; padding: 6px 10px; }
-    .sync-menu summary { cursor: pointer; font-size: 0.84rem; font-weight: 600; color: var(--accent); list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
-    .mock-goal { color: var(--muted); font-size: 0.8rem; margin: 0 0 8px; }
-    .mock-ready-ok { color: #86efac; font-size: 0.78rem; margin-top: 6px; font-weight: 600; }
-
-    /* Nowy edytor bloków + grupy powtórzeń */
-    .block-card { background: #0c121c; border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px; margin-bottom: 8px; }
-    .block-card.dragging { opacity: 0.55; border-color: var(--accent); }
-    .block-card.drag-over { border-top: 2px solid var(--accent); }
-    .block-top { display: grid; grid-template-columns: 20px 1.2fr 72px 86px 70px 28px; gap: 6px; align-items: center; }
-    .block-top input, .block-top select { margin-top: 0; padding: 6px 7px; font-size: 0.78rem; border-radius: 8px; background: #182234; border: 1px solid #2b3a52; }
-    .drag-handle { cursor: grab; color: var(--muted); text-align: center; user-select: none; touch-action: none; font-size: 1rem; }
-    .mini-btns { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 7px; align-items: center; }
-    .mini-btn { background: #182234; color: var(--text); border: 1px solid #2b3a52; border-radius: 7px; padding: 3px 7px; font-size: 0.72rem; font-weight: 600; }
-    .mini-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(56,189,248,0.14); }
-    .loop-box { background: #091322; border: 1px dashed rgba(56,189,248,0.45); border-radius: 10px; padding: 8px 10px; margin-top: 7px; }
-    .loop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
-    .loop-grid label { margin-top: 0; font-size: 0.72rem; }
-    .loop-grid input { padding: 5px 7px; font-size: 0.78rem; }
-    .weakness-box { background: #0c121c; border: 1px solid rgba(245,158,11,0.35); border-radius: 12px; padding: 11px 12px; margin-top: 10px; }
-    .weak-tag { display: inline-block; font-size: 0.73rem; padding: 2px 8px; border-radius: 999px; margin: 2px 4px 2px 0; background: rgba(245,158,11,0.15); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
-    .summary-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-    .summary-chip { background: #0c121c; border: 1px solid var(--border); border-radius: 9px; padding: 7px 8px; font-size: 0.75rem; }
-    .summary-chip strong { display: block; font-size: 0.9rem; color: var(--text); }
-    .erg-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.76rem; color: #e2e8f0; line-height: 1.45; background: transparent; border: 0; padding: 0; margin: 6px 0 0; }
-    .legend-mock { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 8px; text-align: center; font-size: 0.68rem; color: var(--muted); }
-    .legend-mock div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .legend-mock .bar-swatch { width: 100%; height: 3px; border-radius: 2px; margin-bottom: 2px; }
-    .del-x { background: transparent; color: #94a3b8; border: 0; padding: 4px; font-size: 0.95rem; cursor: pointer; }
-    .del-x:hover { color: #fca5a5; }
+    .weak-box { background: var(--surface); border: 1px solid rgba(245,158,11,0.4); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+    .weak-tag { display: inline-block; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; margin: 4px 4px 0 0; background: rgba(245,158,11,0.14); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
+    .block-row { display: grid; grid-template-columns: 1.3fr 64px 72px 26px; gap: 6px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 7px 8px; margin-bottom: 6px; }
+    .block-row input { margin-top: 0; padding: 6px; font-size: 0.82rem; }
+    .del-x { background: transparent; color: var(--muted); border: 0; padding: 2px; font-size: 1rem; }
+    pre { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 0.76rem; overflow-x: auto; white-space: pre-wrap; margin: 6px 0 0; }
+    .modal { position: fixed; left: 12px; right: 12px; bottom: 76px; z-index: 40; max-height: 72vh; overflow-y: auto; border-color: var(--accent); box-shadow: 0 14px 34px rgba(0,0,0,0.6); }
+    .nav { position: fixed; left: 0; right: 0; bottom: 0; background: #0e1522; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(2, 1fr); padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 30; }
+    .nav button { background: transparent; color: var(--muted); border-radius: 0; padding: 14px 4px; font-size: 0.85rem; }
+    .nav button.active { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); background: rgba(56,189,248,0.08); }
   </style>
 </head>
 <body>
-  <div class="row" style="justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px; position:relative; z-index:25;">
-    <h1>AI Coach · Intervals Sync</h1>
+  <div class="topbar">
+    <h1>AI Coach</h1>
     <div class="row" style="gap:6px;">
-      <span class="pill" id="modeBadge">Intervals API</span>
       <span class="pill" id="syncBadge">Brak sync</span>
-      <button type="button" class="secondary" id="topSyncBtn" style="padding:7px 11px;font-size:0.8rem;border-color:var(--accent);color:var(--accent);">Sync</button>
+      <button type="button" class="secondary" id="topSyncBtn" style="padding:6px 10px;">Sync</button>
     </div>
   </div>
 
-  <section id="tab-home">
+  <section id="tab-today">
     <div class="card">
-      <div class="row" style="justify-content:space-between;">
-        <strong>Analiza 90 dni i progresja (PMC)</strong>
-        <span class="pill" id="formBadge">Stan: --</span>
-      </div>
-
-      <div class="status-banner" id="formBanner">
-        <strong id="formHeadline">Ładowanie stanu wytrenowania...</strong>
-        <div class="small" id="formSub" style="margin-top:3px;"></div>
-      </div>
-
-      <div class="pmc-grid">
-        <div class="pmc-box">
-          <div class="lbl">Kondycja (CTL · 42d)</div>
-          <div class="num" id="mCtl" style="color:#38bdf8;">0</div>
-          <div class="small" id="mCtlDelta" style="font-size:0.74rem;">Δ --</div>
+      <div class="weak-box">
+        <div class="row between">
+          <strong style="font-size:0.9rem;">Detektor słabych stron</strong>
+          <span class="pill warn" id="weakBadge">--</span>
         </div>
-        <div class="pmc-box">
-          <div class="lbl">Zmęczenie (ATL · 7d)</div>
-          <div class="num" id="mAtl" style="color:#f43f5e;">0</div>
-          <div class="small" id="mLoad7Sub" style="font-size:0.74rem;">7d: 0 TSS</div>
-        </div>
-        <div class="pmc-box">
-          <div class="lbl">Forma (TSB)</div>
-          <div class="num" id="mTsb" style="color:#22c55e;">0</div>
-          <div class="small" id="mRamp" style="font-size:0.74rem;">Ramp: --/wk</div>
-        </div>
-      </div>
-
-      <div class="row" style="justify-content:space-between; margin-top:8px;">
-        <button type="button" class="info-btn" id="pmcInfoBtn">ℹ Co oznacza CTL / ATL / TSB?</button>
-        <span class="small" id="mTss90Label">90d: 0 TSS</span>
-      </div>
-      <div id="pmcInfoBox" class="analysis-box hidden" style="margin-top:8px;">
-        <strong>CTL</strong> — kondycja (42d) · <strong>ATL</strong> — zmęczenie (7d) · <strong>TSB</strong> — forma (CTL − ATL).
-      </div>
-
-      <div class="weakness-box" id="weaknessHomeBox">
-        <div class="row" style="justify-content:space-between;">
-          <strong style="font-size:0.9rem;">Detektor słabych stron (ostatnie treningi)</strong>
-          <span class="pill warn" id="weaknessBadge">Diagnoza</span>
-        </div>
-        <div id="weaknessTags" style="margin-top:6px;"></div>
-        <div class="small" id="weaknessSummary" style="margin-top:4px;"></div>
+        <div class="small" id="weakReason" style="margin-top:4px;">Zsynchronizuj aktywności lub użyj auto-diagnozy.</div>
+        <div id="weakTags"></div>
         <div class="row" style="margin-top:8px;">
-          <button type="button" class="okbtn" id="applyWeaknessFixBtn" style="padding:7px 11px;font-size:0.8rem;">Zastosuj proponowany trening</button>
-          <button type="button" class="secondary" id="openWeaknessInTodayBtn" style="padding:7px 11px;font-size:0.8rem;">Otwórz w Kreatorze</button>
+          <button type="button" class="okbtn" id="applyWeakBtn" style="padding:6px 10px;font-size:0.78rem;">Zastosuj fix</button>
+          <span class="small" id="pmcInline">CTL -- · ATL -- · TSB --</span>
         </div>
       </div>
 
-      <div style="margin-top:12px;">
-        <div class="row" style="justify-content:space-between; align-items:center;">
-          <span class="small" style="color:var(--text);font-weight:700;">Obciążenie treningowe</span>
-          <div class="row" style="gap:6px;">
-            <button type="button" class="secondary" id="garminModeAcuteBtn" style="padding:4px 9px;font-size:0.74rem;border-color:var(--ok);color:#86efac;">Krótkoterminowe</button>
-            <button type="button" class="secondary" id="garminModeRatioBtn" style="padding:4px 9px;font-size:0.74rem;">Wskaźnik</button>
-          </div>
-        </div>
-        <svg id="pmcChart" viewBox="0 0 360 190" style="width:100%; height:196px; margin-top:6px; background:#070a0f; border-radius:12px; border:1px solid var(--border);"></svg>
-        <div class="status-banner" style="margin-top:10px; text-align:center; background:#090d14;">
-          <strong id="garminScoreHeadline" style="font-size:1.1rem; color:#f8fafc;">-- — Optymalny</strong>
-          <div class="small" id="garminScoreDesc" style="margin-top:4px;"></div>
-        </div>
+      <div class="row between" style="margin-bottom:8px;">
+        <strong id="workoutTitle">Trening</strong>
+        <span class="pill ok" id="workoutStatsPill">IF -- · -- TSS</span>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="row" style="justify-content:space-between;">
-        <strong>Asystent AI — pełny dostęp + Undo</strong>
-        <div class="row">
-          <button class="secondary" id="undoBtn" style="padding:6px 10px;font-size:0.78rem;">Cofnij (0)</button>
-          <button class="secondary" id="clearChatBtn" style="padding:6px 10px;font-size:0.78rem;">Wyczyść czat</button>
-        </div>
-      </div>
-      <div class="row" id="chatChips" style="gap:6px; margin:8px 0 10px;">
-        <button type="button" class="secondary" data-prompt="wykryj słabe strony i zaproponuj trening" style="padding:5px 9px;font-size:0.76rem;">Słabe strony → trening</button>
-        <button type="button" class="secondary" data-prompt="ocena formy i obciążenia" style="padding:5px 9px;font-size:0.76rem;">Ocena formy</button>
-        <button type="button" class="secondary" data-prompt="zaproponuj sweet spot 60 min" style="padding:5px 9px;font-size:0.76rem;">SS 60 min</button>
-        <button type="button" class="secondary" data-prompt="zrób 4x8 min @ 105% ftp" style="padding:5px 9px;font-size:0.76rem;">4×8m @ 105%</button>
-      </div>
-      <div id="chatLog"></div>
-      <label>Wiadomość / polecenie
-        <textarea id="chatInput" rows="2" placeholder="np. wykryj słabe strony, 3x12m 90% / 3m 55%, lżej o 5% albo cofnij"></textarea>
-      </label>
-      <div class="row" style="margin-top:10px;">
-        <button id="sendChatBtn">Wyślij polecenie</button>
-        <button type="button" class="secondary" id="exportStateBtn">Kopiuj JSON</button>
-      </div>
-      <div id="pendingBox" class="pending-box hidden">
-        <strong style="font-size:0.85rem;">Oczekujące akcje</strong>
-        <pre id="pendingDetails"></pre>
-        <button type="button" class="secondary" id="clearPendingBtn" style="padding:5px 10px;font-size:0.76rem;">Ukryj</button>
-      </div>
-    </div>
-  </section>
-
-  <section id="tab-today" class="hidden">
-    <div class="card session-compact">
-      <div class="row" style="justify-content:space-between;">
-        <strong>Sesja i wysyłka</strong>
-        <span class="pill ok" id="readinessBadge">Gotowość: --</span>
-      </div>
-      <p id="workoutTitle" style="color:var(--text); font-weight:700; font-size:0.98rem; margin:8px 0 2px;">Ładowanie...</p>
-      <p class="mock-goal" id="workoutReason">Cel: budowanie bazy tlenowej i wytrzymałości progowej.</p>
-
-      <div class="grid2">
-        <label>Szablon / Tryb
+      <div class="grid3">
+        <label>Szablon
           <select id="templateSelect">
-            <option value="auto">Auto (adaptacyjny)</option>
-            <option value="WeaknessFix">Naprawa słabych stron (AI)</option>
-            <option value="SweetSpot" selected>Sweet Spot (88–92%)</option>
-            <option value="Threshold">Próg (98–108%)</option>
-            <option value="VO2Max">VO2max (115–120%)</option>
-            <option value="Tempo">Tempo (80–85%)</option>
-            <option value="Endurance">Tlen Z2 (65–75%)</option>
-            <option value="Recovery">Regeneracja (Z1/Z2)</option>
+            <option value="auto">Auto</option>
+            <option value="WeaknessFix">Fix słabych stron</option>
+            <option value="SweetSpot">Sweet Spot</option>
+            <option value="Threshold">Próg</option>
+            <option value="VO2Max">VO2max</option>
+            <option value="Tempo">Tempo</option>
+            <option value="Endurance">Z2</option>
+            <option value="Recovery">Regeneracja</option>
             <option value="Custom">Własny</option>
           </select>
         </label>
-        <label>Czas docelowy (min)
+        <label>Czas (min)
           <select id="durationSelect">
-            <option value="30">30 min</option>
-            <option value="45">45 min</option>
-            <option value="60" selected>60 min</option>
-            <option value="75">75 min</option>
-            <option value="90">90 min</option>
-            <option value="120">120 min</option>
+            <option value="30">30</option><option value="45">45</option><option value="60" selected>60</option>
+            <option value="75">75</option><option value="90">90</option><option value="120">120</option>
           </select>
         </label>
-      </div>
-
-      <div class="grid2">
         <label>Tryb
           <select id="modeSelect">
-            <option value="indoor" selected>Trenażer (Indoor)</option>
-            <option value="outdoor">Szosa (Outdoor)</option>
+            <option value="indoor">Indoor</option>
+            <option value="outdoor">Szosa</option>
           </select>
         </label>
-        <label>Nazwa treningu
-          <input id="workoutNameInput" placeholder="Sweet Spot 3×12m" />
-        </label>
       </div>
-
-      <details class="sync-menu" open>
-        <summary>▾ Synchronizacja i Zwift</summary>
-        <div class="btn-group" style="margin-top:4px;">
-          <button class="okbtn" id="sendZwiftIntervalsBtn" style="padding:8px 10px;font-size:0.78rem;border-radius:8px;">Wyślij na Zwift (Intervals)</button>
-          <button id="sendBtn" style="padding:8px 10px;font-size:0.78rem;border-radius:8px;">Wyślij do Intervals</button>
-          <button class="secondary" id="replaceTodayBtn" style="padding:8px 10px;font-size:0.78rem;border-radius:8px;">Podmień dziś</button>
-        </div>
-        <div class="btn-group" style="margin-top:6px;">
-          <button class="secondary" id="exportZwoBtn" style="padding:6px 9px;font-size:0.75rem;border-radius:8px;">Pobierz .ZWO</button>
-          <button class="secondary" id="copyZwoBtn" style="padding:6px 9px;font-size:0.75rem;border-radius:8px;">Kopiuj .ZWO</button>
-          <button class="secondary" id="debriefBtn" style="padding:6px 9px;font-size:0.75rem;border-radius:8px;">Debrief (RPE)</button>
-          <button class="okbtn" id="analyzeWorkoutBtn" style="padding:6px 9px;font-size:0.75rem;border-radius:8px;">Analiza</button>
-        </div>
-      </details>
-      <p class="mock-ready-ok" id="statusMsg">✓ Gotowy do wysłania na Zwift</p>
+      <label>Nazwa <input id="workoutNameInput" placeholder="Sweet Spot 3×12m" /></label>
+      <div class="row" style="margin-top:10px;">
+        <button class="okbtn" id="sendBtn" style="flex:1;">Wyślij do Intervals</button>
+        <button class="secondary" id="exportZwoBtn">.ZWO</button>
+        <button class="secondary" id="debriefBtn">RPE</button>
+        <button class="secondary" id="analyzeWorkoutBtn">Analiza</button>
+      </div>
+      <div class="small" id="statusMsg" style="margin-top:8px;">Gotowy.</div>
     </div>
 
     <div class="card">
-      <div class="row" style="justify-content:space-between;">
-        <strong>Kreator bloków i pętli ERG</strong>
-        <span class="pill" id="workoutStatsPill">IF -- · TSS --</span>
-      </div>
-
-      <div class="summary-strip">
-        <div class="summary-chip"><span class="small">Czas bloków</span><strong id="sumTime">60m</strong></div>
-        <div class="summary-chip"><span class="small">IF / TSS</span><strong id="sumLoad">--</strong></div>
-        <div class="summary-chip"><span class="small">Węgle (CHO)</span><strong id="sumCho">--g</strong></div>
-        <div class="summary-chip"><span class="small">Sód (Na)</span><strong id="sumNa">--mg</strong></div>
-      </div>
-
-      <svg id="workoutChart" viewBox="0 0 360 124" style="width:100%; height:128px; margin-top:8px; background:#0c121c; border-radius:10px; border:1px solid var(--border);"></svg>
-      <div class="legend-mock">
-        <div><span class="bar-swatch" style="background:#64748b"></span><strong>Z1</strong><span>&lt;56%</span></div>
-        <div><span class="bar-swatch" style="background:#38bdf8"></span><strong>Z2</strong><span>56–75%</span></div>
-        <div><span class="bar-swatch" style="background:#22c55e"></span><strong>Z3</strong><span>76–87%</span></div>
-        <div><span class="bar-swatch" style="background:#eab308"></span><strong>SS</strong><span>88–94%</span></div>
-        <div><span class="bar-swatch" style="background:#f97316"></span><strong>Z4</strong><span>95–105%</span></div>
-        <div><span class="bar-swatch" style="background:#ef4444"></span><strong>Z5+</strong><span>&gt;105%</span></div>
-      </div>
-
-      <div style="margin-top:12px;">
-        <div class="row" style="justify-content:space-between;">
-          <strong class="small" style="color:var(--text);">Szybkie klocki i grupy powtórzeń</strong>
-          <div class="row" style="gap:4px;">
-            <button type="button" class="secondary" id="addBlockBtn" style="padding:5px 8px;font-size:0.74rem;border-radius:8px;">+ Blok</button>
-            <button type="button" class="secondary" id="addLoopBtn" style="padding:5px 8px;font-size:0.74rem;border-radius:8px;">+ Pętla (×N)</button>
-            <button type="button" class="secondary" id="resetTemplateBtn" style="padding:5px 8px;font-size:0.74rem;border-radius:8px;">Reset</button>
-          </div>
+      <div class="row between" style="margin-bottom:8px;">
+        <strong>Bloki ERG</strong>
+        <div class="row" style="gap:6px;">
+          <button type="button" class="secondary" id="undoBtn" style="padding:5px 9px;font-size:0.76rem;">Cofnij (0)</button>
+          <button type="button" class="secondary" id="addBlockBtn" style="padding:5px 9px;font-size:0.76rem;">+ Blok</button>
+          <button type="button" class="secondary" id="addLoopBtn" style="padding:5px 9px;font-size:0.76rem;">+ Pętla</button>
         </div>
-        <div class="mini-btns" style="margin-top:6px;">
-          <button type="button" class="mini-btn" data-preset="wu10">+ Rozgrzewka 10m</button>
-          <button type="button" class="mini-btn" data-preset="ss_loop">+ 3×(12m@90% / 3m@55%)</button>
-          <button type="button" class="mini-btn" data-preset="vo2_loop">+ 5×(3m@118% / 3m@55%)</button>
-          <button type="button" class="mini-btn" data-preset="cd8">+ Schłodzenie 8m</button>
-        </div>
-
-        <div class="row" style="margin-top:8px; gap:6px;">
-          <input id="quickParserInput" placeholder="Wklej opis, np. 10m 50->72%, 3x12m 90% / 3m 55%, 8m 55->45%" style="flex:1 1 200px; margin-top:0; font-size:0.8rem;" />
-          <button type="button" class="secondary" id="parseTextBtn" style="padding:8px 11px;font-size:0.78rem;">Rozbij</button>
-        </div>
-
-        <div id="blocksEditor" style="margin-top:8px;"></div>
       </div>
-
-      <div style="margin-top:10px; background:#0c121c; border:1px solid var(--border); border-radius:10px; padding:10px;">
-        <div class="row" style="justify-content:space-between;">
-          <strong class="small" style="color:var(--text);">Kroki ERG do Intervals.icu (waty)</strong>
-          <button type="button" class="secondary" id="copyErgTextBtn" style="padding:4px 9px;font-size:0.74rem;border-radius:8px;">Kopiuj kroki</button>
-        </div>
-        <pre id="ergStepsPreview" class="erg-mono"></pre>
+      <svg id="workoutChart" viewBox="0 0 360 96" style="width:100%;height:96px;margin-bottom:8px;background:var(--surface);border-radius:10px;border:1px solid var(--border);"></svg>
+      <div id="blocksEditor"></div>
+      <div class="row" style="gap:6px;margin-top:8px;">
+        <input id="quickParserInput" placeholder="np. 10m 50->72%, 3x12m 90% / 3m 55%" style="flex:1 1 180px;margin-top:0;font-size:0.82rem;" />
+        <button type="button" class="secondary" id="parseTextBtn">Rozbij</button>
       </div>
       <details style="margin-top:10px;">
-        <summary class="small" style="cursor:pointer; color:var(--text); font-weight:600;">▸ Podgląd XML dla Zwift (.ZWO)</summary>
-        <pre id="zwoPreview" style="margin-top:6px;"></pre>
+        <summary class="small" style="cursor:pointer;">Kroki ERG / XML</summary>
+        <pre id="ergStepsPreview"></pre>
+        <pre id="zwoPreview"></pre>
       </details>
     </div>
   </section>
 
-  <section id="tab-calendar" class="hidden">
-    <div class="card">
-      <div class="row" style="justify-content:space-between;">
-        <strong>Kalendarz (zaplanowane i wykonane)</strong>
-        <div class="row" style="gap:6px;">
-          <button type="button" class="secondary" id="calTodayBtn" style="padding:6px 10px;font-size:0.78rem;">Dziś</button>
-          <button type="button" class="secondary" id="loadEventsBtn" style="padding:6px 10px;font-size:0.78rem;">Odśwież API</button>
-        </div>
-      </div>
-      <div class="cal-strip" id="calStrip" style="margin-top:8px;"></div>
-      <div class="legend">
-        <span><i class="cal-dot" style="background:#38bdf8;"></i>Zaplanowany</span>
-        <span><i class="cal-dot" style="background:#22c55e;"></i>Wykonany</span>
-        <span><i class="cal-dot" style="background:#f59e0b;"></i>Debrief RPE</span>
-      </div>
-    </div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between;">
-        <strong id="calSelectedTitle">Wybrany dzień</strong>
-        <button type="button" class="secondary" id="shiftWeekBtn" style="padding:6px 10px;font-size:0.78rem;">Przesuń plan +1d</button>
-      </div>
-      <div id="calDayItems" style="margin-top:10px;"></div>
-    </div>
-  </section>
-
-  <div id="calDetailModal" class="card detail-modal hidden">
-    <div class="row" style="justify-content:space-between;">
-      <strong id="calDetailTitle">Szczegóły treningu</strong>
-      <button type="button" class="secondary" id="closeCalDetailBtn" style="padding:5px 10px;font-size:0.78rem;">Zamknij</button>
-    </div>
-    <div id="calDetailBody" class="analysis-box" style="margin-top:10px;"></div>
-    <div class="row" id="calDetailActions" style="margin-top:10px;"></div>
-  </div>
-
   <section id="tab-settings" class="hidden">
-    <div class="subtabs" id="settingsSubtabs">
-      <button type="button" class="active" data-stab="conn">Intervals API</button>
-      <button type="button" class="button secondary" data-stab="profile">Profil i FTP</button>
-    </div>
-    <div id="stab-conn">
-      <div class="card">
-        <strong>Połączenie Intervals.icu</strong>
-        <label>Athlete ID <input id="athleteId" placeholder="np. i12345 lub 0" /></label>
-        <label>API Key <input id="apiKey" type="password" placeholder="API Key z Intervals.icu" /></label>
-        <label>Opcjonalny proxy CORS (HTTPS) <input id="proxyUrl" placeholder="np. https://twoj-proxy.workers.dev/?url=" /></label>
-        <label>Opcjonalny endpoint LLM <input id="llmEndpoint" placeholder="opcjonalnie" /></label>
-        <div class="row" style="margin-top:10px;">
-          <button class="secondary" id="syncApiBtn" type="button">Synchronizuj</button>
-          <button class="secondary" id="testConnBtn" type="button">Testuj API</button>
-          <button id="saveConnBtn" type="button">Zapisz połączenie</button>
-        </div>
-        <div class="conn-status-box" id="apiStatusBox">
-          <div>Połączenie z kontem: <strong id="connAccountStatus">Nie sprawdzono</strong></div>
-          <div>Synchronizacja danych: <strong id="connSyncStatus">Brak synchronizacji</strong></div>
-          <div class="small" id="connDetailStatus" style="margin-top:4px;">Kliknij „Testuj API” lub „Synchronizuj”.</div>
-        </div>
+    <div class="card">
+      <strong>Intervals.icu</strong>
+      <div class="grid2">
+        <label>Athlete ID <input id="athleteId" placeholder="0" /></label>
+        <label>API Key <input id="apiKey" type="password" placeholder="API Key" /></label>
+      </div>
+      <label>Proxy CORS (opcjonalnie) <input id="proxyUrl" placeholder="https://..." /></label>
+      <div class="row" style="margin-top:10px;">
+        <button id="saveConnBtn" type="button">Zapisz</button>
+        <button class="secondary" id="testConnBtn" type="button">Testuj</button>
+        <div class="small" id="connAccountStatus">Nie sprawdzono</div>
       </div>
     </div>
-    <div id="stab-profile" class="hidden">
-      <div class="card">
-        <strong>Profil i strefy</strong>
-        <div class="grid2">
-          <label>FTP (W) <input id="ftpInput" type="number" value="226" /></label>
-          <label>Waga (kg) <input id="weightInput" type="number" value="72" /></label>
-        </div>
-        <div class="grid3" style="margin-top:6px;">
-          <label>Sen (h) <input id="sleepInput" type="number" step="0.5" value="7.5" /></label>
-          <label>RHR <input id="rhrInput" type="number" value="52" /></label>
-          <label>HRV <input id="hrvInput" type="number" value="68" /></label>
-        </div>
-        <div class="row" style="margin-top:12px;">
-          <button id="saveWellnessBtn" type="button" class="secondary">Zapisz wellness</button>
-          <button id="saveSettingsBtn" type="button">Zapisz lokalnie</button>
-          <button class="danger" id="clearDataBtn" type="button">Wyczyść dane</button>
-        </div>
-        <pre id="diagLog" style="margin-top:10px;">Diagnostyka gotowa.</pre>
+
+    <div class="card">
+      <strong>Profil i wellness</strong>
+      <div class="grid2">
+        <label>FTP (W) <input id="ftpInput" type="number" value="226" /></label>
+        <label>Waga (kg) <input id="weightInput" type="number" value="72" /></label>
+      </div>
+      <div class="grid3">
+        <label>Sen (h) <input id="sleepInput" type="number" step="0.5" value="7.5" /></label>
+        <label>RHR <input id="rhrInput" type="number" value="52" /></label>
+        <label>HRV <input id="hrvInput" type="number" value="68" /></label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="saveSettingsBtn" type="button">Zapisz profil</button>
+        <button class="danger" id="clearDataBtn" type="button">Reset danych</button>
       </div>
     </div>
   </section>
 
-  <div id="workoutToast" class="toast-banner hidden" role="status" aria-live="polite">
-    <div>
-      <strong id="toastTitle">Trening zakończony</strong>
-      <div class="sub" id="toastSub">Kliknij „Analizuj”, aby ocenić sesję.</div>
+  <div id="analysisModal" class="card modal hidden">
+    <div class="row between">
+      <strong>Analiza</strong>
+      <button type="button" class="secondary" id="closeAnalysisBtn" style="padding:4px 9px;font-size:0.76rem;">Zamknij</button>
     </div>
-    <div class="row" style="flex-shrink:0;">
-      <button id="toastAnalyzeBtn" style="padding:8px 12px;font-size:0.8rem;">Analizuj</button>
-      <button type="button" class="secondary" id="toastDismissBtn" aria-label="Zamknij powiadomienie" style="padding:8px 10px;font-size:0.85rem;">×</button>
-    </div>
+    <pre id="analysisContent"></pre>
   </div>
 
-  <div id="analysisModal" class="card analysis-modal hidden">
-    <div class="row" style="justify-content:space-between;">
-      <strong>Analiza treningu</strong>
-      <button class="secondary" id="closeAnalysisBtn" style="padding:5px 10px;font-size:0.78rem;">Zamknij</button>
-    </div>
-    <div id="analysisContent" class="analysis-box">Brak analizy.</div>
-    <div class="row" style="margin-top:10px;">
-      <button class="okbtn" id="saveAnalysisToHistoryBtn">Zapisz do historii</button>
-      <button class="secondary" id="sendAnalysisToChatBtn">Wyślij na czat AI</button>
-    </div>
-  </div>
-
-  <div id="debriefModal" class="card hidden" style="border-color:var(--accent); position:fixed; left:12px; right:12px; bottom:76px; z-index:30;">
-    <strong>Podsumowanie po treningu</strong>
+  <div id="debriefModal" class="card modal hidden">
+    <strong>Debrief RPE</strong>
     <label>RPE (1–10) <input id="rpeInput" type="number" min="1" max="10" value="6" /></label>
     <label>Notatka <textarea id="noteInput" rows="2"></textarea></label>
     <div class="row" style="margin-top:10px;">
-      <button id="saveDebriefBtn">Zapisz</button>
-      <button class="secondary" id="closeDebriefBtn">Zamknij</button>
+      <button id="saveDebriefBtn" type="button">Zapisz</button>
+      <button class="secondary" id="closeDebriefBtn" type="button">Zamknij</button>
     </div>
   </div>
 
   <nav class="nav">
-    <button class="active" data-tab="home">Główna</button>
-    <button data-tab="today">Trening</button>
-    <button data-tab="calendar">Kalendarz</button>
+    <button class="active" data-tab="today">Trening</button>
     <button data-tab="settings">Ustawienia</button>
   </nav>
 
   <script>
-    const KEY = 'ai_coach_full_v8';
-    const MAX_UNDO = 15;
-    const BASE_DAYS = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb', 'Nd'];
-    const BASE_PLAN = [
-      { type: 'Recovery', title: 'Regeneracja Z1/Z2' },
-      { type: 'SweetSpot', title: 'Sweet Spot 88–92% FTP' },
-      { type: 'Endurance', title: 'Tlen Z2 (baza)' },
-      { type: 'Threshold', title: 'Próg 98–103% FTP' },
-      { type: 'Rest', title: 'Wolne / mobilność' },
-      { type: 'Endurance', title: 'Długa szosa / Z2' },
-      { type: 'Tempo', title: 'Tempo 80–85% FTP' }
-    ];
-
-    function makeBlock(label, mins, pct, opts = {}) {
-      return {
-        id: 'b_' + Math.random().toString(36).slice(2, 8),
-        label: label || 'Blok',
-        mins: Math.max(1, Number(mins) || 1),
-        pct: Math.max(35, Math.min(200, Number(pct) || 60)),
-        cad: Math.max(40, Math.min(130, Number(opts.cad) || 90)),
-        ramp: Boolean(opts.ramp),
-        pctEnd: opts.pctEnd != null ? Number(opts.pctEnd) : null,
-        prompt: opts.prompt || '',
-        loopId: opts.loopId || null,
-        loopReps: opts.loopReps || 1,
-        loopRole: opts.loopRole || null // 'work' | 'rest'
-      };
-    }
+    const KEY = 'ai_coach_clean_v4';
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const isoOffset = (d) => { const x = new Date(Date.now() + d*86400000); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
+    const mkBlock = (label, mins, pct, opts={}) => ({ id:'b_'+Math.random().toString(36).slice(2,7), label, mins:Math.max(1,Number(mins)||1), pct:Math.max(35,Math.min(200,Number(pct)||60)), cad:opts.cad||90, ramp:!!opts.ramp, pctEnd:opts.pctEnd??null });
 
     function templateBlocks(type, dur) {
-      const d = Math.max(20, Number(dur) || 60);
-      if (type === 'Recovery') return [makeBlock('Z1/Z2', d, 55, { ramp: true, pctEnd: 62, cad: 85 })];
-      if (type === 'Endurance') {
-        const wu = Math.max(5, Math.round(d * 0.12));
-        const cd = Math.max(5, Math.round(d * 0.1));
-        return [
-          makeBlock('Warmup', wu, 52, { ramp: true, pctEnd: 66, cad: 88 }),
-          makeBlock('Z2', Math.max(5, d - wu - cd), 72, { cad: 90, prompt: 'Równy tlen, oddychanie nosowe' }),
-          makeBlock('Cooldown', cd, 60, { ramp: true, pctEnd: 48, cad: 84 })
-        ];
-      }
-      if (type === 'Tempo') {
-        const wu = Math.max(6, Math.round(d * 0.15));
-        const cd = Math.max(5, Math.round(d * 0.12));
-        return [
-          makeBlock('Warmup', wu, 54, { ramp: true, pctEnd: 68 }),
-          makeBlock('Tempo', Math.max(10, d - wu - cd), 83, { cad: 92 }),
-          makeBlock('Cooldown', cd, 58, { ramp: true, pctEnd: 48 })
-        ];
-      }
-      if (type === 'Threshold') {
-        const wu = 10, cd = 8, main = Math.max(12, d - wu - cd);
-        const reps = main >= 40 ? 3 : 2;
-        const repMin = Math.max(6, Math.round((main * 0.7) / reps));
-        const restMin = Math.max(3, Math.round((main * 0.3) / reps));
-        const lid = 'loop_thr';
-        const out = [makeBlock('Warmup', wu, 54, { ramp: true, pctEnd: 68 })];
-        for (let i = 0; i < reps; i++) {
-          out.push(makeBlock(`Próg ${i+1}`, repMin, 101, { cad: 94, loopId: lid, loopReps: reps, loopRole: 'work', prompt: 'Kontrola tempa na progu' }));
-          if (i < reps - 1) out.push(makeBlock(`Przerwa ${i+1}`, restMin, 55, { cad: 86, loopId: lid, loopReps: reps, loopRole: 'rest' }));
-        }
-        out.push(makeBlock('Cooldown', cd, 58, { ramp: true, pctEnd: 48 }));
-        return out;
-      }
-      if (type === 'VO2Max') {
-        const wu = 10, cd = 8, main = Math.max(12, d - wu - cd);
-        const reps = Math.max(4, Math.min(7, Math.round(main / 6)));
-        const lid = 'loop_vo2';
-        const out = [makeBlock('Warmup', wu, 55, { ramp: true, pctEnd: 70 })];
-        for (let i = 0; i < reps; i++) {
-          out.push(makeBlock(`VO2 ${i+1}`, 3, 118, { cad: 98, loopId: lid, loopReps: reps, loopRole: 'work', prompt: 'Mocno, wysoka kadencja' }));
-          out.push(makeBlock(`Odp ${i+1}`, 3, 55, { cad: 85, loopId: lid, loopReps: reps, loopRole: 'rest' }));
-        }
-        out.push(makeBlock('Cooldown', cd, 58, { ramp: true, pctEnd: 48 }));
-        return out;
-      }
-      const wu = 10, cd = 8, main = Math.max(14, d - wu - cd);
-      const reps = main >= 42 ? 3 : 2;
-      const repMin = Math.max(8, Math.round((main * 0.75) / reps));
-      const restMin = Math.max(3, Math.round((main * 0.25) / reps));
-      const lid = 'loop_ss';
-      const out = [makeBlock('Warmup', wu, 54, { ramp: true, pctEnd: 68 })];
-      for (let i = 0; i < reps; i++) {
-        out.push(makeBlock(`SS ${i+1}`, repMin, 90, { cad: 92, loopId: lid, loopReps: reps, loopRole: 'work', prompt: 'Sweet Spot — stabilnie w ERG' }));
-        if (i < reps - 1) out.push(makeBlock(`Przerwa ${i+1}`, restMin, 58, { cad: 86, loopId: lid, loopReps: reps, loopRole: 'rest' }));
-      }
-      out.push(makeBlock('Cooldown', cd, 58, { ramp: true, pctEnd: 48 }));
+      const d = Math.max(20, Number(dur)||60);
+      if (type === 'Recovery') return [mkBlock('Z1/Z2', d, 58, { ramp:true, pctEnd:64 })];
+      if (type === 'Endurance') return [mkBlock('Warmup', 8, 55, { ramp:true, pctEnd:68 }), mkBlock('Z2', Math.max(8,d-16), 72), mkBlock('Cooldown', 8, 60, { ramp:true, pctEnd:48 })];
+      const wu=10, cd=8, reps=3, wMin=Math.max(6,Math.round((d-wu-cd)*0.55/reps)), rMin=3;
+      const pct = type==='Threshold'?101:(type==='VO2Max'?118:(type==='Tempo'?83:90));
+      const out = [mkBlock('Warmup', wu, 55, { ramp:true, pctEnd:68 })];
+      for (let i=0;i<reps;i++){ out.push(mkBlock(`Seria ${i+1}`, wMin, pct)); if (i<reps-1) out.push(mkBlock(`Przerwa ${i+1}`, rMin, 55)); }
+      out.push(mkBlock('Cooldown', cd, 58, { ramp:true, pctEnd:48 }));
       return out;
     }
 
     const defaults = {
-      athleteId: '0', apiKey: '', proxyUrl: '', llmEndpoint: '',
-      ftp: 226, weight: 72, demo: false, requireConfirmRemote: false,
-      activeTab: 'home', settingsSubtab: 'conn', weekOffset: 0,
-      template: 'auto', duration: 60, mode: 'indoor', workoutName: '',
-      blocks: templateBlocks('SweetSpot', 60),
-      wellness: { sleep: 7.5, rhr: 52, hrv: 68 },
-      activities: [], events: [], history: [], undoStack: [],
-      chat: [{ role: 'ai', text: 'Mam pełny dostęp, detektor słabych stron, pętle ERG, parser tekstowy i Undo.' }],
-      lastSync: null
+      athleteId:'0', apiKey:'', proxyUrl:'', ftp:226, weight:72,
+      activeTab:'today', template:'SweetSpot', duration:60, mode:'indoor', workoutName:'',
+      wellness:{ sleep:7.5, rhr:52, hrv:68 },
+      blocks:templateBlocks('SweetSpot', 60),
+      activities:[], history:[], undo:[], lastSync:null
     };
 
     let state = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-    if (!['home','today','calendar','settings'].includes(state.activeTab)) state.activeTab = 'home';
-    state.wellness = { ...defaults.wellness, ...(state.wellness || {}) };
+    if (!['today','settings'].includes(state.activeTab)) state.activeTab = 'today';
+    state.wellness = { ...defaults.wellness, ...(state.wellness||{}) };
     if (!Array.isArray(state.blocks) || !state.blocks.length) state.blocks = templateBlocks('SweetSpot', 60);
-    for (const k of ['activities','events','history','undoStack']) if (!Array.isArray(state[k])) state[k] = [];
-    if (!Array.isArray(state.chat)) state.chat = [...defaults.chat];
 
-    let selectedCalIso = isoDateOffset(0);
-    let garminChartMode = 'acute';
-    let lastWorkoutAnalysis = null;
-    let toastTimer = null;
+    const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+    const pushUndo = () => { state.undo.push(JSON.stringify({ ftp:state.ftp, template:state.template, duration:state.duration, workoutName:state.workoutName, blocks:state.blocks })); if (state.undo.length>12) state.undo.shift(); };
+    const undo = () => { const raw = state.undo.pop(); if (!raw) return false; Object.assign(state, JSON.parse(raw)); save(); render(); return true; };
 
-    const $ = (id) => document.getElementById(id);
-    const saveState = () => localStorage.setItem(KEY, JSON.stringify(state));
-    const escapeXml = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const actDate = (a) => String(a?.start_date_local || a?.start_date || '');
+    const actTss = (a) => Number(a?.icu_training_load ?? a?.training_load ?? a?.tss ?? 0) || 0;
+    const actTime = (a) => Number(a?.moving_time ?? a?.elapsed_time ?? 0) || 0;
+    const zoneCol = (p) => p<56?'#64748b':p<=75?'#38bdf8':p<=87?'#22c55e':p<=94?'#eab308':p<=105?'#f97316':'#ef4444';
 
-    function isoDateOffset(offsetDays = 0) {
-      const d = new Date(Date.now() + offsetDays * 86400000);
-      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    }
-
-    function pushUndo(label = 'zmiana') {
-      state.undoStack.push({
-        label,
-        ftp: state.ftp, weight: state.weight, demo: Boolean(state.demo),
-        mode: state.mode, template: state.template, duration: state.duration,
-        weekOffset: state.weekOffset, workoutName: state.workoutName,
-        blocks: JSON.parse(JSON.stringify(state.blocks)),
-        wellness: { ...state.wellness },
-        history: JSON.parse(JSON.stringify(state.history))
-      });
-      if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
-    }
-
-    function undoLast() {
-      const snap = state.undoStack.pop();
-      if (!snap) return null;
-      Object.assign(state, {
-        ftp: snap.ftp, weight: snap.weight, demo: Boolean(snap.demo),
-        mode: snap.mode, template: snap.template, duration: snap.duration,
-        weekOffset: snap.weekOffset, workoutName: snap.workoutName,
-        blocks: snap.blocks, wellness: snap.wellness, history: snap.history
-      });
-      saveState(); render();
-      return snap.label;
-    }
-
-    function logDiag(msg) {
-      const el = $('diagLog');
-      if (el) el.textContent = `[${new Date().toLocaleTimeString('pl-PL')}] ${msg}`;
-    }
-
-    function zoneColor(pct) {
-      if (pct < 56) return '#64748b';
-      if (pct <= 75) return '#38bdf8';
-      if (pct <= 87) return '#22c55e';
-      if (pct <= 94) return '#eab308';
-      if (pct <= 105) return '#f97316';
-      return '#ef4444';
-    }
-
-    function blockEffPct(b) {
-      const p = Number(b.pct) || 60;
-      if (b.ramp && b.pctEnd != null) return (p + Number(b.pctEnd)) / 2;
-      return p;
-    }
-
-    function computeReadiness() {
-      const { sleep, rhr, hrv } = state.wellness;
-      return Math.round(
-        Math.max(0, Math.min(40, (Number(sleep)/8)*40)) +
-        Math.max(0, Math.min(30, ((68-Number(rhr))/24)*30)) +
-        Math.max(0, Math.min(30, (Number(hrv)/85)*30))
-      );
-    }
-
-    function actDateStr(a) { return String((a && (a.start_date_local || a.start_date || a.date)) || ''); }
-    function actTssVal(a) { return Number(a?.icu_training_load ?? a?.training_load ?? a?.icu_load ?? a?.tss ?? 0) || 0; }
-    function actTimeVal(a) { return Number(a?.moving_time ?? a?.elapsed_time ?? a?.duration ?? 0) || 0; }
-
-    function analyze30d() {
-      const cutoff90 = isoDateOffset(-90), cutoff7 = isoDateOffset(-7);
-      const acts = (state.activities || []).filter(a => { const d = actDateStr(a).slice(0,10); return !d || d >= cutoff90; });
-      const tss30 = acts.reduce((s,a) => s + actTssVal(a), 0);
-      const load7 = acts.filter(a => actDateStr(a).slice(0,10) >= cutoff7).reduce((s,a) => s + actTssVal(a), 0);
-      const ssCount = acts.filter(a => /sweet|threshold|vo2|tempo|ss|próg|prog/i.test((a.name||'')+' '+(a.type||''))).length;
-      const gap = ssCount < 3 ? 'Brak SS/Prog' : (load7 > 420 ? 'Wysokie zmęczenie' : 'Zbalansowane');
-      return { acts, tss30, load7, ssCount, gap };
+    function computePmc() {
+      const byDay = {};
+      for (const a of state.activities) { const d = actDate(a).slice(0,10); if (d) byDay[d] = (byDay[d]||0)+actTss(a); }
+      let ctl=42, atl=42; const kC=1-Math.exp(-1/42), kA=1-Math.exp(-1/7);
+      for (let i=-89;i<=0;i++){ const iso=isoOffset(i), t=byDay[iso]||0; ctl+=(t-ctl)*kC; atl+=(t-atl)*kA; }
+      return { ctl:+ctl.toFixed(1), atl:+atl.toFixed(1), tsb:+(ctl-atl).toFixed(1) };
     }
 
     function detectWeaknesses() {
-      const acts = (state.activities || []).filter(a => actDateStr(a).slice(0,10) >= isoDateOffset(-30));
-      const hist = state.history || [];
-      const pmc = computePmcSeries(state.activities, 90);
-      const readiness = computeReadiness();
-      const weaknesses = [];
-      const textBlob = acts.map(a => ((a.name||'')+' '+(a.type||'')).toLowerCase()).join(' ');
+      const pmc = computePmc();
+      const recent = state.activities.filter(a=>actDate(a).slice(0,10)>=isoOffset(-30));
+      const blob = recent.map(a=>((a.name||'')+' '+(a.type||'')).toLowerCase()).join(' ');
+      const ssCnt = (blob.match(/sweet|ss|threshold|prog|próg|tempo/g)||[]).length;
+      const vo2Cnt = (blob.match(/vo2|hiit|interwa|sprint/g)||[]).length;
+      const longCnt = recent.filter(a=>actTime(a)>=5400).length;
+      const highRpe = state.history.slice(-4).filter(h=>Number(h.rpe)>=8).length;
+      const items = [];
 
-      const longRides = acts.filter(a => actTimeVal(a) >= 5400).length;
-      const ssProgCount = acts.filter(a => /sweet|ss|threshold|prog|próg|tempo/i.test((a.name||'')+' '+(a.type||''))).length;
-      const vo2Count = acts.filter(a => /vo2|hiit|interwa|sprint|anaerob/i.test((a.name||'')+' '+(a.type||''))).length;
-      const highRpeNotes = hist.slice(-5).filter(h => Number(h.rpe) >= 8 || /nogi|zmęcz|tętno|brak|słab/i.test(h.note||'')).length;
-
-      if (pmc.last.tsb < -24 || readiness < 55 || highRpeNotes >= 2) {
-        weaknesses.push({ code: 'fatigue', label: 'Nadmierne zmęczenie / RPE', target: 'Recovery', mins: 40, reason: `TSB ${pmc.last.tsb}, gotowość ${readiness}% lub wysokie RPE w ostatnich notatkach.` });
+      if (pmc.tsb < -24 || highRpe >= 2) {
+        items.push({ code:'fatigue', label:'Zmęczenie / RPE', target:'Recovery', mins:40, reason:`TSB ${pmc.tsb} lub wysokie RPE — zalecana regeneracja.` });
       }
-      if (ssProgCount < 2 && acts.length >= 2) {
-        weaknesses.push({ code: 'ss_gap', label: 'Deficyt Sweet Spot / Progu', target: 'SweetSpot', mins: 60, reason: `Tylko ${ssProgCount} akcenty SS/Progu w 30 dniach.` });
+      if (ssCnt < 2 && recent.length >= 2) {
+        items.push({ code:'ss', label:'Deficyt SS / Progu', target:'SweetSpot', mins:60, reason:`Mało bodźców Sweet Spot / Progu w 30 dniach.` });
       }
-      if (vo2Count < 1 && acts.length >= 4 && pmc.last.tsb >= -15) {
-        weaknesses.push({ code: 'vo2_gap', label: 'Brak bodźca VO2max', target: 'VO2Max', mins: 45, reason: `Brak sesji VO2max/HIIT w ostatnich 30 dniach przy akceptowalnej świeżości.` });
+      if (vo2Cnt < 1 && recent.length >= 4 && pmc.tsb >= -15) {
+        items.push({ code:'vo2', label:'Brak VO2max', target:'VO2Max', mins:45, reason:`Brak interwałów VO2max w ostatnich 30 dniach.` });
       }
-      if (longRides < 1 && acts.length >= 3 && !/z2|tlen|szosa/i.test(textBlob)) {
-        weaknesses.push({ code: 'endurance_gap', label: 'Krótka baza tlenowa (Z2)', target: 'Endurance', mins: 75, reason: `Brak dłuższej jazdy ≥90 min budującej wytrzymałość tlenową.` });
+      if (longCnt < 1 && recent.length >= 3) {
+        items.push({ code:'z2', label:'Krótka baza Z2', target:'Endurance', mins:75, reason:`Brak dłuższej jazdy ≥90 min.` });
       }
-      if (!weaknesses.length) {
-        weaknesses.push({ code: 'balanced', label: 'Równowaga bodźców', target: 'SweetSpot', mins: 60, reason: `Brak rażących luk w 30 dniach — utrzymuj progres Sweet Spot.` });
+      if (!items.length) {
+        items.push({ code:'ok', label:'Równowaga', target:'SweetSpot', mins:60, reason:`Brak wyraźnych luk — utrzymuj progres Sweet Spot.` });
       }
-
-      const primary = weaknesses[0];
-      const blocks = templateBlocks(primary.target, primary.mins);
-      const name = `Fix: ${primary.label.split(' ')[0]} ${primary.mins}m`;
-      return { weaknesses, primary, blocks, name };
+      return { pmc, items, primary: items[0] };
     }
 
-    function applyWeaknessWorkout(openToday = false) {
+    function applyWeaknessFix() {
       const diag = detectWeaknesses();
-      pushUndo('trening na słabe strony');
+      pushUndo();
       state.template = 'WeaknessFix';
       state.duration = diag.primary.mins;
-      state.workoutName = diag.name;
-      state.blocks = diag.blocks;
-      if (openToday) state.activeTab = 'today';
-      saveState(); render();
-      $('statusMsg').textContent = `Zastosowano ${diag.name} (${diag.primary.reason})`;
+      state.workoutName = `Fix: ${diag.primary.label}`;
+      state.blocks = templateBlocks(diag.primary.target, diag.primary.mins);
+      save(); render();
+      $('statusMsg').textContent = `Zastosowano ${state.workoutName}.`;
     }
 
-    function resolveAutoTemplate(readiness, analysis) {
-      if (state.template === 'WeaknessFix') {
-        const w = detectWeaknesses();
-        return { type: w.primary.target, reason: `Słaba strona: ${w.primary.label} — ${w.primary.reason}` };
-      }
-      const dayIdx = (new Date().getDay() + 6) % 7;
-      const slot = BASE_PLAN[(dayIdx + state.weekOffset) % 7];
-      if (readiness < 55) return { type: 'Recovery', reason: `Niska gotowość (${readiness}%) -> regeneracja.` };
-      if (analysis.ssCount < 3 && slot.type === 'Endurance' && Number(state.duration) >= 60) {
-        return { type: 'SweetSpot', reason: `Luka Sweet Spot w 90 dniach (${analysis.ssCount} sesji).` };
-      }
-      return { type: slot.type, reason: `90d TSS: ${analysis.tss30} · 7d: ${analysis.load7} · Gotowość: ${readiness}%.` };
+    function calcMetrics() {
+      const mins = state.blocks.reduce((s,b)=>s+(Number(b.mins)||0),0);
+      const if4 = state.blocks.reduce((s,b)=>s+(Number(b.mins)||0)*Math.pow(((b.ramp&&b.pctEnd!=null?(b.pct+b.pctEnd)/2:b.pct)||60)/100,4),0);
+      const ifac = mins ? Math.pow(if4/mins,0.25) : 0;
+      return { mins, ifac:+ifac.toFixed(2), tss:Math.round((mins/60)*ifac*ifac*100) };
     }
 
-    function normalizeBlocksToMinutes(blocks, targetMins) {
-      const list = Array.isArray(blocks) && blocks.length ? blocks.map(b => ({ ...b, mins: Math.max(1, Number(b.mins) || 1) })) : [makeBlock('Blok', targetMins, 75)];
-      const sum = list.reduce((s,b) => s + b.mins, 0);
-      if (!targetMins || sum === targetMins) return list;
-      let diff = targetMins - sum;
-      if (diff > 0) {
-        list[list.length > 1 ? list.length - 1 : 0].mins += diff;
-      } else {
-        let need = -diff;
-        for (let i = list.length - 1; i >= 0 && need > 0; i--) {
-          const take = Math.min(need, Math.max(0, list[i].mins - 1));
-          list[i].mins -= take;
-          need -= take;
-        }
-      }
-      return list;
-    }
-
-    function calcWorkoutMetrics(blocks) {
-      const totalMins = blocks.reduce((s,b) => s + (Number(b.mins) || 0), 0);
-      if (!totalMins) return { totalMins: 0, ifFactor: 0, tss: 0 };
-      const sumIf4 = blocks.reduce((s,b) => s + (Number(b.mins) || 0) * Math.pow(blockEffPct(b)/100, 4), 0);
-      const ifFactor = Math.pow(sumIf4 / totalMins, 0.25);
-      return { totalMins, ifFactor: +ifFactor.toFixed(2), tss: Math.round((totalMins/60)*ifFactor*ifFactor*100) };
-    }
-
-    function buildIntervalsWorkoutText(blocks, ftp) {
-      const f = Number(ftp) || 226;
-      return blocks.map((b, i) => {
-        const mins = Math.max(1, Math.round(Number(b.mins) || 1));
-        const pct = Math.max(35, Math.min(200, Math.round(Number(b.pct) || 60)));
-        const w = Math.max(50, Math.round((f * pct) / 100));
-        const promptLine = b.prompt ? ` # ${b.prompt}` : '';
-        if (b.ramp && b.pctEnd != null) {
-          const w2 = Math.max(50, Math.round((f * Number(b.pctEnd)) / 100));
-          return `- ${mins}m ${w}-${w2}w${promptLine}`;
-        }
-        if (i === 0 && /warm|rozgrz/i.test(b.label || '')) {
-          return `Warmup\n- ${mins}m ${Math.max(50, Math.round(f*Math.max(40,pct-12)/100))}-${w}w${promptLine}`;
-        }
-        if (i === blocks.length - 1 && /cool|schłod|schlod/i.test(b.label || '')) {
-          return `Cooldown\n- ${mins}m ${w}-${Math.max(50, Math.round(f*Math.max(40,pct-10)/100))}w${promptLine}`;
-        }
-        return `- ${mins}m ${w}w${promptLine}`;
+    function ergText() {
+      const f = Number(state.ftp)||226;
+      return state.blocks.map(b => {
+        const w = Math.max(50, Math.round(f*(b.pct||60)/100));
+        if (b.ramp && b.pctEnd!=null) return `- ${b.mins}m ${w}-${Math.max(50,Math.round(f*b.pctEnd/100))}w`;
+        return `- ${b.mins}m ${w}w`;
       }).join('\n');
     }
 
-    function buildZwiftZwo() {
-      const ftp = Number(state.ftp) || 226;
-      const metrics = calcWorkoutMetrics(state.blocks);
-      const name = (state.workoutName || `AI Coach (${metrics.totalMins}m)`).trim();
-      const xmlBlocks = state.blocks.map((b, i) => {
-        const secs = Math.max(10, Math.round((Number(b.mins) || 1) * 60));
-        const r1 = +((Number(b.pct) || 50)/100).toFixed(2);
-        const cad = Math.max(40, Math.min(130, Number(b.cad) || 90));
-        if (b.ramp && b.pctEnd != null) {
-          const r2 = +(Number(b.pctEnd)/100).toFixed(2);
-          const tag = i === 0 ? 'Warmup' : (i === state.blocks.length - 1 ? 'Cooldown' : 'Ramp');
-          return `    <${tag} Duration="${secs}" PowerLow="${Math.min(r1,r2)}" PowerHigh="${Math.max(r1,r2)}" Cadence="${cad}" />`;
-        }
-        return `    <SteadyState Duration="${secs}" Power="${r1}" Cadence="${cad}" />`;
-      }).join('\n');
-      return `<?xml version="1.0" encoding="UTF-8"?>\n<workout_file>\n  <author>AI Coach</author>\n  <name>${escapeXml(name)}</name>\n  <sportType>bike</sportType>\n  <workout>\n${xmlBlocks}\n  </workout>\n</workout_file>`;
+    function zwoText() {
+      const rows = state.blocks.map(b => `    <SteadyState Duration="${(b.mins||1)*60}" Power="${((b.pct||60)/100).toFixed(2)}" Cadence="${b.cad||90}" />`).join('\n');
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<workout_file><name>${esc(state.workoutName||'AI Coach')}</name><sportType>bike</sportType><workout>\n${rows}\n</workout></workout_file>`;
     }
 
-    function parseWorkoutTextToBlocks(raw) {
-      const parts = String(raw || '').split(/[,;\n]+/).map(s => s.trim()).filter(Boolean);
+    function parseText(raw) {
       const out = [];
-      for (const part of parts) {
-        // Loop: 3x12m 90% / 3m 55% or 4x(4m 115% / 3m 55%)
-        const loopM = part.match(/^(\d+)\s*x\s*\(?\s*(\d+)\s*m(?:in)?\s*[@\s]*(\d{2,3})\s*%?(?:\s*\/\s*(\d+)\s*m(?:in)?\s*[@\s]*(\d{2,3})\s*%?)?\s*\)?$/i);
-        if (loopM) {
-          const reps = Math.max(1, Math.min(12, Number(loopM[1])));
-          const wMin = Number(loopM[2]), wPct = Number(loopM[3]);
-          const rMin = Number(loopM[4] || 0), rPct = Number(loopM[5] || 55);
-          const lid = 'loop_' + Math.random().toString(36).slice(2, 6);
-          for (let i = 0; i < reps; i++) {
-            out.push(makeBlock(`Interwał ${i+1}`, wMin, wPct, { loopId: lid, loopReps: reps, loopRole: 'work' }));
-            if (rMin > 0 && i < reps - 1) out.push(makeBlock(`Przerwa ${i+1}`, rMin, rPct, { loopId: lid, loopReps: reps, loopRole: 'rest' }));
-          }
+      for (const p of String(raw||'').split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean)) {
+        const lm = p.match(/^(\d+)\s*x\s*\(?\s*(\d+)\s*m\s*[@\s]*(\d{2,3})%?(?:\s*\/\s*(\d+)\s*m\s*[@\s]*(\d{2,3})%?)?\s*\)?$/i);
+        if (lm) {
+          const reps=Math.min(12,Number(lm[1])), wm=Number(lm[2]), wp=Number(lm[3]), rm=Number(lm[4]||0), rp=Number(lm[5]||55);
+          for (let i=0;i<reps;i++){ out.push(mkBlock(`Seria ${i+1}`,wm,wp)); if(rm&&i<reps-1) out.push(mkBlock(`Przerwa ${i+1}`,rm,rp)); }
           continue;
         }
-        // Ramp: 10m 50->72%
-        const rampM = part.match(/^(?:([a-zA-Ząćęłńóśźż0-9 ]+?)\s+)?(\d+)\s*m(?:in)?\s*(\d{2,3})\s*%?\s*(?:->|→)\s*(\d{2,3})\s*%?$/i);
-        if (rampM) {
-          out.push(makeBlock((rampM[1]||'Rampa').trim(), Number(rampM[2]), Number(rampM[3]), { ramp: true, pctEnd: Number(rampM[4]) }));
-          continue;
-        }
-        // Steady: 12m 90%
-        const stdM = part.match(/^(?:([a-zA-Ząćęłńóśźż0-9 ]+?)\s+)?(\d+)\s*m(?:in)?\s*[@\s]*(\d{2,3})\s*%?$/i);
-        if (stdM) {
-          out.push(makeBlock((stdM[1]||'Blok').trim(), Number(stdM[2]), Number(stdM[3])));
-        }
+        const rm2 = p.match(/^(?:([a-zA-Ząćęłńóśźż0-9 ]+?)\s+)?(\d+)\s*m\s*(\d{2,3})%?\s*(?:->|→)\s*(\d{2,3})%?$/i);
+        if (rm2) { out.push(mkBlock((rm2[1]||'Rampa').trim(),Number(rm2[2]),Number(rm2[3]),{ramp:true,pctEnd:Number(rm2[4])})); continue; }
+        const sm = p.match(/^(?:([a-zA-Ząćęłńóśźż0-9 ]+?)\s+)?(\d+)\s*m\s*[@\s]*(\d{2,3})%?$/i);
+        if (sm) out.push(mkBlock((sm[1]||'Blok').trim(),Number(sm[2]),Number(sm[3])));
       }
       return out;
     }
 
-    function drawWorkoutChart(blocks, ftp) {
-      const svg = $('workoutChart');
-      const total = blocks.reduce((s,b) => s + Math.max(1, Number(b.mins)||0), 0);
-      if (!total) { svg.innerHTML = ''; return; }
-      const maxPct = Math.max(125, ...blocks.map(b => Math.max(Number(b.pct)||60, Number(b.pctEnd)||0)));
-      let x = 8;
-      const ftpY = 106 - Math.round((100/maxPct)*84);
-      const out = [
-        `<line x1="8" y1="${ftpY}" x2="352" y2="${ftpY}" stroke="#94a3b8" stroke-dasharray="3,3" stroke-width="1" opacity="0.6" />`,
-        `<text x="12" y="${Math.max(11, ftpY-3)}" fill="#94a3b8" font-size="8">100% FTP (${ftp}W)</text>`
-      ];
-      for (const b of blocks) {
-        const mins = Math.max(1, Number(b.mins)||1);
-        const w = (mins/total)*344;
-        const p1 = Number(b.pct)||50;
-        const p2 = (b.ramp && b.pctEnd != null) ? Number(b.pctEnd) : p1;
-        const h1 = Math.round((p1/maxPct)*84), h2 = Math.round((p2/maxPct)*84);
-        const y1 = 106 - h1, y2 = 106 - h2;
-        const col = zoneColor((p1+p2)/2);
-        if (b.ramp && b.pctEnd != null) {
-          out.push(`<polygon points="${x.toFixed(1)},106 ${x.toFixed(1)},${y1} ${(x+w-1.5).toFixed(1)},${y2} ${(x+w-1.5).toFixed(1)},106" fill="${col}" opacity="0.9" />`);
-        } else {
-          out.push(`<rect x="${x.toFixed(1)}" y="${y1}" width="${Math.max(2,w-1.5).toFixed(1)}" height="${h1}" rx="2" fill="${col}" opacity="0.92" />`);
-        }
-        if (w >= 24) out.push(`<text x="${(x+w/2).toFixed(1)}" y="119" text-anchor="middle" fill="#cbd5e1" font-size="7">${mins}m</text>`);
-        x += w;
-      }
-      svg.innerHTML = out.join('');
-    }
-
-    function computePmcSeries(acts, daysBack = 90) {
-      const byDay = {};
-      for (const a of acts) { const iso = actDateStr(a).slice(0,10); if (iso) byDay[iso] = (byDay[iso]||0) + actTssVal(a); }
-      let ctl = 42, atl = 42;
-      const kCtl = 1 - Math.exp(-1/42), kAtl = 1 - Math.exp(-1/7);
-      const series = [];
-      for (let i = -Math.max(90, daysBack); i <= 0; i++) {
-        const iso = isoDateOffset(i), tss = byDay[iso] || 0;
-        ctl += (tss - ctl) * kCtl; atl += (tss - atl) * kAtl;
-        if (i >= -(daysBack-1)) series.push({ iso, tss, ctl: +ctl.toFixed(1), atl: +atl.toFixed(1), tsb: +(ctl-atl).toFixed(1) });
-      }
-      const last = series[series.length-1] || { ctl:0, atl:0, tsb:0 };
-      const prev7 = series[Math.max(0, series.length-8)] || last;
-      const ctlDelta = +(last.ctl - prev7.ctl).toFixed(1);
-      let status = 'Stagnacja / utrzymanie', badgeClass = 'pill', headline = 'Utrzymanie bazy', sub = `Δ CTL ${ctlDelta}/7d.`;
-      if (ctlDelta >= 3 && last.tsb >= -25) { status = 'Budowanie formy'; badgeClass = 'pill ok'; headline = 'Kontrolowany progres'; sub = `CTL +${ctlDelta}/7d, TSB ${last.tsb}.`; }
-      else if (last.tsb < -25) { status = 'Przeciążenie'; badgeClass = 'pill bad'; headline = 'Wysokie zmęczenie'; sub = `TSB ${last.tsb} — rozważ Z1/wolne.`; }
-      return { series, last, ctlDelta, rampPerWk: ctlDelta, status, badgeClass, headline, sub };
-    }
-
-    function drawPmcChart(series) {
-      const svg = $('pmcChart');
-      if (!series.length) { svg.innerHTML = ''; return; }
-      const slice28 = series.slice(-28);
-      const pts = slice28.map((p, i) => {
-        const win = series.slice(Math.max(0, series.length-28+i-6), series.length-28+i+1);
-        const acute = Math.round(win.reduce((s,x)=>s+x.tss,0));
-        const optLow = Math.max(30, Math.round(p.ctl*4.2));
-        const optHigh = Math.max(optLow+40, Math.round(p.ctl*7.8));
-        const ratio = p.ctl > 1 ? +(acute/Math.max(20, p.ctl*6.5)).toFixed(2) : 0;
-        return { iso: p.iso, acute, optLow, optHigh, ratio };
-      });
-      const isRatio = garminChartMode === 'ratio';
-      const w=360, h=190, pL=36, pR=14, pT=14, pB=32, pW=w-pL-pR, pH=h-pT-pB;
-      const vals = isRatio ? pts.map(d=>d.ratio) : pts.flatMap(d=>[d.acute,d.optLow,d.optHigh]);
-      const minV = isRatio ? 0 : Math.max(0, Math.floor(Math.min(32,...vals)/10)*10);
-      const maxV = isRatio ? Math.max(2.0, Math.ceil(Math.max(...vals)*1.15*10)/10) : Math.ceil(Math.max(120,...vals)/20)*20;
-      const span = Math.max(0.01, maxV - minV);
-      const xAt = i => pL + (i/Math.max(1,pts.length-1))*pW;
-      const yAt = v => pT + (1-(v-minV)/span)*pH;
-      const ticks = isRatio ? [0,0.8,1.3,maxV] : [minV, Math.round(minV+span*0.5), maxV];
-      const grid = ticks.map(v => `<line x1="${pL}" y1="${yAt(v).toFixed(1)}" x2="${w-pR}" y2="${yAt(v).toFixed(1)}" stroke="#1f2937"/><text x="${pL-6}" y="${(yAt(v)+3).toFixed(1)}" text-anchor="end" fill="#9ca3af" font-size="8.5">${isRatio?v.toFixed(1):Math.round(v)}</text>`).join('');
-      const band = isRatio
-        ? `<rect x="${pL}" y="${yAt(1.3).toFixed(1)}" width="${pW}" height="${Math.max(6,yAt(0.8)-yAt(1.3)).toFixed(1)}" fill="#22c55e" opacity="0.35"/>`
-        : `<path d="${pts.map((d,i)=>`${i?'L':'M'}${xAt(i).toFixed(1)},${yAt(d.optHigh).toFixed(1)}`).join(' ')} ${[...pts].reverse().map((d,ri)=>`L${xAt(pts.length-1-ri).toFixed(1)},${yAt(d.optLow).toFixed(1)}`).join(' ')} Z" fill="#22c55e" opacity="0.5"/>`;
-      const path = pts.map((d,i)=>`${i?'L':'M'}${xAt(i).toFixed(1)},${yAt(isRatio?d.ratio:d.acute).toFixed(1)}`).join(' ');
-      svg.innerHTML = `${grid}${band}<path d="${path}" fill="none" stroke="#f8fafc" stroke-width="2.2"/><text x="${pL}" y="${h-6}" fill="#cbd5e1" font-size="9">${pts[0].iso.slice(5)}</text><text x="${w-pR}" y="${h-6}" text-anchor="end" fill="#cbd5e1" font-size="9">${pts[pts.length-1].iso.slice(5)}</text>`;
-      const last = pts[pts.length-1];
-      const lbl = isRatio ? (last.ratio<0.8?'Niskie':last.ratio>1.3?'Przeciążenie':'Optymalny') : (last.acute<last.optLow?'Niskie':last.acute>last.optHigh?'Wysokie':'Optymalny');
-      $('garminScoreHeadline').textContent = `${isRatio?last.ratio.toFixed(2):last.acute} — ${lbl}`;
-      $('garminScoreDesc').textContent = isRatio ? 'Wskaźnik obciążenia (0.8–1.3 = cel).' : 'Krótkoterminowe obciążenie 7d na tle zakresu docelowego.';
-    }
-
-    function renderBlocksEditor() {
-      const wrap = $('blocksEditor');
-      wrap.innerHTML = state.blocks.map((b, i) => {
-        const loopTag = b.loopId ? `<span class="pill" style="font-size:0.7rem;padding:2px 7px;color:var(--accent);border-color:rgba(56,189,248,0.4);">Pętla ×${b.loopReps||2}</span>` : '';
-        return `
-        <div class="block-card" data-b-row="${i}" draggable="true">
-          <div class="block-top">
-            <span class="drag-handle" data-b-handle="${i}">⋮⋮</span>
-            <input data-b-idx="${i}" data-b-field="label" value="${escapeXml(b.label)}" />
-            <input data-b-idx="${i}" data-b-field="mins" type="number" min="1" max="240" value="${b.mins}" title="Minuty" />
-            <input data-b-idx="${i}" data-b-field="pct" type="number" min="35" max="200" value="${b.pct}" title="% FTP" />
-            <input data-b-idx="${i}" data-b-field="cad" type="number" min="40" max="130" value="${b.cad||90}" title="RPM" />
-            <button type="button" class="del-x" data-b-del="${i}">×</button>
-          </div>
-          <div class="mini-btns">
-            ${loopTag}
-            <button type="button" class="mini-btn" data-step="${i}:mins:-1">-1m</button>
-            <button type="button" class="mini-btn" data-step="${i}:mins:1">+1m</button>
-            <button type="button" class="mini-btn" data-step="${i}:pct:-5">-5%</button>
-            <button type="button" class="mini-btn" data-step="${i}:pct:5">+5%</button>
-            <button type="button" class="mini-btn ${b.ramp?'active':''}" data-ramp-toggle="${i}">Rampa</button>
-            ${b.ramp ? `<input data-b-idx="${i}" data-b-field="pctEnd" type="number" min="35" max="200" value="${b.pctEnd ?? b.pct}" style="width:74px;margin-top:0;padding:3px 6px;font-size:0.74rem;" title="% FTP koniec" />` : ''}
-            <input data-b-idx="${i}" data-b-field="prompt" value="${escapeXml(b.prompt||'')}" placeholder="Komunikat ERG (opcjonalnie)" style="flex:1 1 130px;margin-top:0;padding:3px 7px;font-size:0.74rem;" />
-          </div>
-        </div>`;
+    function drawWorkout() {
+      const tot = state.blocks.reduce((s,b)=>s+(b.mins||1),0) || 1;
+      const maxP = Math.max(120, ...state.blocks.map(b=>Math.max(b.pct||60,b.pctEnd||0)));
+      let x = 6;
+      $('workoutChart').innerHTML = state.blocks.map(b => {
+        const w = ((b.mins||1)/tot)*348;
+        const h = Math.round(((b.pct||60)/maxP)*78);
+        const r = `<rect x="${x.toFixed(1)}" y="${88-h}" width="${Math.max(2,w-1.5).toFixed(1)}" height="${h}" rx="2" fill="${zoneCol(b.pct||60)}"/>`;
+        x += w; return r;
       }).join('');
-
-      let dragSrc = null;
-      wrap.querySelectorAll('[data-b-row]').forEach(row => {
-        row.addEventListener('dragstart', e => { dragSrc = Number(row.dataset.bRow); row.classList.add('dragging'); e.dataTransfer?.setData('text/plain', String(dragSrc)); });
-        row.addEventListener('dragover', e => { e.preventDefault(); row.classList.add('drag-over'); });
-        row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
-        row.addEventListener('drop', e => {
-          e.preventDefault();
-          const to = Number(row.dataset.bRow);
-          const from = dragSrc ?? Number(e.dataTransfer?.getData('text/plain'));
-          wrap.querySelectorAll('.block-card').forEach(r => r.classList.remove('dragging','drag-over'));
-          if (!Number.isNaN(from) && from !== to) {
-            pushUndo('przesunięcie bloku');
-            const [m] = state.blocks.splice(from, 1);
-            state.blocks.splice(to, 0, m);
-            state.template = 'Custom'; state.duration = state.blocks.reduce((s,x)=>s+(Number(x.mins)||0),0);
-            saveState(); render();
-          }
-        });
-      });
-
-      wrap.querySelectorAll('[data-step]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const [idx, field, delta] = btn.dataset.step.split(':');
-          const i = Number(idx), d = Number(delta);
-          pushUndo('korekta bloku');
-          if (field === 'mins') state.blocks[i].mins = Math.max(1, (Number(state.blocks[i].mins)||1) + d);
-          if (field === 'pct') state.blocks[i].pct = Math.max(35, Math.min(200, (Number(state.blocks[i].pct)||60) + d));
-          state.template = 'Custom'; state.duration = state.blocks.reduce((s,x)=>s+(Number(x.mins)||0),0);
-          saveState(); render();
-        });
-      });
-
-      wrap.querySelectorAll('[data-ramp-toggle]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const i = Number(btn.dataset.rampToggle);
-          pushUndo('przełącznik rampy');
-          const b = state.blocks[i];
-          b.ramp = !b.ramp;
-          if (b.ramp && b.pctEnd == null) b.pctEnd = Math.min(130, (Number(b.pct)||60) + 12);
-          state.template = 'Custom';
-          saveState(); render();
-        });
-      });
-
-      wrap.querySelectorAll('[data-b-field]').forEach(inp => {
-        inp.addEventListener('change', () => {
-          pushUndo('edycja bloku');
-          const i = Number(inp.dataset.bIdx), f = inp.dataset.bField;
-          state.blocks[i][f] = ['label','prompt'].includes(f) ? inp.value : (Number(inp.value)||0);
-          state.template = 'Custom'; state.duration = state.blocks.reduce((s,x)=>s+(Number(x.mins)||0),0);
-          saveState(); render();
-        });
-      });
-
-      wrap.querySelectorAll('[data-b-del]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (state.blocks.length <= 1) return;
-          pushUndo('usunięcie bloku');
-          state.blocks.splice(Number(btn.dataset.bDel), 1);
-          state.template = 'Custom'; state.duration = state.blocks.reduce((s,x)=>s+(Number(x.mins)||0),0);
-          saveState(); render();
-        });
-      });
-    }
-
-    function renderCalendar() {
-      const strip = $('calStrip'), itemsWrap = $('calDayItems');
-      if (!strip || !itemsWrap) return;
-      const byDate = {};
-      const pushE = (iso, e) => { if (iso) (byDate[iso] = byDate[iso] || []).push(e); };
-      (state.events||[]).forEach(ev => pushE(String(ev.start_date_local||'').slice(0,10), { kind:'planned', kindLabel:'Plan', title:ev.name||'Workout', mins:ev.moving_time?Math.round(ev.moving_time/60):null, description:ev.description||'', eventId:ev.id }));
-      (state.activities||[]).forEach(a => pushE(actDateStr(a).slice(0,10), { kind:'done', kindLabel:'Wykonany', title:a.name||a.type||'Aktywność', mins:actTimeVal(a)?Math.round(actTimeVal(a)/60):null, tss:actTssVal(a)?Math.round(actTssVal(a)):null, raw:a }));
-      (state.history||[]).forEach(h => pushE(isoDateOffset(0), { kind:'rpe', kindLabel:`RPE ${h.rpe}/10`, title:'Debrief', description:h.note||'' }));
-
-      const today = isoDateOffset(0);
-      const days = [];
-      for (let off = -30; off <= 14; off++) {
-        const iso = isoDateOffset(off), dt = new Date(iso+'T12:00:00'), dow = BASE_DAYS[(dt.getDay()+6)%7];
-        const list = byDate[iso] || [];
-        days.push(`<button type="button" class="cal-day-card ${iso===selectedCalIso?'active':''} ${iso===today?'today':''}" data-cal-iso="${iso}"><span class="cal-dow">${dow}${iso===today?' · DZIŚ':''}</span><span class="cal-num">${iso.slice(5)}</span><span class="cal-dots">${list.some(x=>x.kind==='planned')?'<i class="cal-dot" style="background:#38bdf8"></i>':''}${list.some(x=>x.kind==='done')?'<i class="cal-dot" style="background:#22c55e"></i>':''}${list.some(x=>x.kind==='rpe')?'<i class="cal-dot" style="background:#f59e0b"></i>':''}</span></button>`);
-      }
-      strip.innerHTML = days.join('');
-      strip.querySelectorAll('[data-cal-iso]').forEach(b => b.addEventListener('click', () => { selectedCalIso = b.dataset.calIso; renderCalendar(); }));
-
-      const dayList = byDate[selectedCalIso] || [];
-      $('calSelectedTitle').textContent = `Dzień: ${selectedCalIso}`;
-      itemsWrap.innerHTML = dayList.length
-        ? dayList.map((e, idx) => `<div class="cal-item" data-cidx="${idx}"><div class="row" style="justify-content:space-between;"><strong>${escapeXml(e.title)}</strong><span class="cal-badge ${e.kind==='done'?'done':e.kind==='rpe'?'rpe':'plan'}">${escapeXml(e.kindLabel)}</span></div><div class="small" style="margin-top:4px;">${[e.mins?e.mins+'m':'',e.tss?e.tss+' TSS':''].filter(Boolean).join(' · ')||'Szczegóły'}</div></div>`).join('')
-        : `<div class="cal-item"><div class="small">Brak wpisów z Intervals.icu dla tego dnia.</div></div>`;
-      itemsWrap.querySelectorAll('[data-cidx]').forEach(el => el.addEventListener('click', () => {
-        const e = dayList[Number(el.dataset.cidx)];
-        $('calDetailTitle').textContent = e.title;
-        $('calDetailBody').innerHTML = `<pre>${escapeXml([`Data: ${selectedCalIso}`, `Status: ${e.kindLabel}`, e.description||''].join('\n'))}</pre>`;
-        $('calDetailModal').classList.remove('hidden');
-      }));
     }
 
     function render() {
-      document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.activeTab));
-      ['home','today','calendar','settings'].forEach(t => $('tab-'+t).classList.toggle('hidden', t !== state.activeTab));
-      $('undoBtn').textContent = `Cofnij (${state.undoStack.length})`;
-      $('undoBtn').disabled = !state.undoStack.length;
-      $('modeBadge').textContent = state.apiKey ? 'Intervals API' : 'Brak klucza API';
-      $('modeBadge').className = 'pill ' + (state.apiKey ? 'ok' : 'warn');
-      $('syncBadge').textContent = state.lastSync ? 'Sync: ' + state.lastSync : 'Brak sync';
+      ['today','settings'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==state.activeTab));
+      document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===state.activeTab));
+      $('syncBadge').textContent = state.lastSync ? state.lastSync.slice(11,16) : 'Brak sync';
+      $('undoBtn').textContent = `Cofnij (${state.undo.length})`;
+      $('undoBtn').disabled = !state.undo.length;
 
-      const ae = document.activeElement;
-      for (const [id, val] of [['athleteId',state.athleteId],['apiKey',state.apiKey],['proxyUrl',state.proxyUrl],['llmEndpoint',state.llmEndpoint],['ftpInput',state.ftp],['weightInput',state.weight],['sleepInput',state.wellness.sleep],['rhrInput',state.wellness.rhr],['hrvInput',state.wellness.hrv]]) {
-        if ($(id) && ae !== $(id)) $(id).value = val;
+      const diag = detectWeaknesses();
+      $('weakBadge').textContent = diag.primary.target;
+      $('weakReason').textContent = diag.primary.reason;
+      $('weakTags').innerHTML = diag.items.map(x=>`<span class="weak-tag">${esc(x.label)}</span>`).join('');
+      $('pmcInline').textContent = `CTL ${diag.pmc.ctl} · ATL ${diag.pmc.atl} · TSB ${diag.pmc.tsb>=0?'+':''}${diag.pmc.tsb}`;
+
+      const m = calcMetrics();
+      $('templateSelect').value = state.template;
+      $('durationSelect').value = String(state.duration);
+      $('modeSelect').value = state.mode;
+      if (document.activeElement !== $('workoutNameInput')) $('workoutNameInput').value = state.workoutName;
+      $('workoutTitle').textContent = state.workoutName || `${state.template} · ${m.mins}m`;
+      $('workoutStatsPill').textContent = `IF ${m.ifac} · ${m.tss} TSS`;
+      drawWorkout();
+
+      $('blocksEditor').innerHTML = state.blocks.map((b,i)=>`
+        <div class="block-row">
+          <input data-i="${i}" data-f="label" value="${esc(b.label)}" />
+          <input data-i="${i}" data-f="mins" type="number" min="1" value="${b.mins}" />
+          <input data-i="${i}" data-f="pct" type="number" min="35" max="200" value="${b.pct}" />
+          <button type="button" class="del-x" data-del="${i}">×</button>
+        </div>`).join('');
+      $('blocksEditor').querySelectorAll('input').forEach(inp=>inp.onchange=()=>{ pushUndo(); state.blocks[inp.dataset.i][inp.dataset.f]=inp.dataset.f==='label'?inp.value:Number(inp.value)||1; state.template='Custom'; save(); render(); });
+      $('blocksEditor').querySelectorAll('[data-del]').forEach(btn=>btn.onclick=()=>{ if(state.blocks.length<=1)return; pushUndo(); state.blocks.splice(Number(btn.dataset.del),1); state.template='Custom'; save(); render(); });
+
+      $('ergStepsPreview').textContent = ergText();
+      $('zwoPreview').textContent = zwoText();
+
+      for (const [id,v] of [['athleteId',state.athleteId],['apiKey',state.apiKey],['proxyUrl',state.proxyUrl],['ftpInput',state.ftp],['weightInput',state.weight],['sleepInput',state.wellness.sleep],['rhrInput',state.wellness.rhr],['hrvInput',state.wellness.hrv]]) {
+        if ($(id) && document.activeElement !== $(id)) $(id).value = v;
       }
-      $('templateSelect').value = state.template || 'auto';
-      $('durationSelect').value = String(state.duration || 60);
-      $('modeSelect').value = state.mode || 'indoor';
-      if (ae !== $('workoutNameInput')) $('workoutNameInput').value = state.workoutName || '';
-
-      const readiness = computeReadiness();
-      $('readinessBadge').textContent = `Gotowość: ${readiness}%`;
-      $('readinessBadge').className = 'pill ' + (readiness>=75?'ok':readiness>=55?'warn':'bad');
-
-      const analysis = analyze30d();
-      const pmc = computePmcSeries(state.activities, 90);
-      $('mTss90Label').textContent = `90d: ${analysis.tss30} TSS (${analysis.gap})`;
-      $('mLoad7Sub').textContent = `7d: ${analysis.load7} TSS`;
-      $('mCtl').textContent = pmc.last.ctl; $('mAtl').textContent = pmc.last.atl;
-      $('mTsb').textContent = (pmc.last.tsb>=0?'+':'')+pmc.last.tsb;
-      $('mCtlDelta').textContent = `Δ ${pmc.ctlDelta>=0?'+':''}${pmc.ctlDelta} / 7d`;
-      $('mRamp').textContent = `Ramp: ${pmc.rampPerWk>=0?'+':''}${pmc.rampPerWk}/wk`;
-      $('formBadge').textContent = pmc.status; $('formBadge').className = pmc.badgeClass;
-      $('formHeadline').textContent = pmc.headline; $('formSub').textContent = pmc.sub;
-      drawPmcChart(pmc.series);
-
-      const weak = detectWeaknesses();
-      $('weaknessBadge').textContent = weak.primary.target;
-      $('weaknessTags').innerHTML = weak.weaknesses.map(w => `<span class="weak-tag">${escapeXml(w.label)}</span>`).join('');
-      $('weaknessSummary').textContent = `Propozycja: ${weak.name} — ${weak.primary.reason}`;
-
-      const auto = resolveAutoTemplate(readiness, analysis);
-      const metrics = calcWorkoutMetrics(state.blocks);
-      const ftp = Number(state.ftp) || 226;
-      const cho = Math.round((metrics.totalMins/60)*(state.mode==='indoor'?55:68));
-      const na = Math.round((metrics.totalMins/60)*(Number(state.weight)||72)*8.5);
-      $('workoutTitle').textContent = state.workoutName || `${auto.type} · ${metrics.totalMins} min`;
-      $('workoutReason').textContent = auto.reason;
-      $('workoutStatsPill').textContent = `IF ${metrics.ifFactor} · ~${metrics.tss} TSS`;
-      $('sumTime').textContent = `${metrics.totalMins}m`;
-      $('sumLoad').textContent = `${metrics.ifFactor} / ${metrics.tss}`;
-      $('sumCho').textContent = `${cho}g`;
-      $('sumNa').textContent = `${na}mg`;
-
-      drawWorkoutChart(state.blocks, ftp);
-      renderBlocksEditor();
-      $('ergStepsPreview').textContent = buildIntervalsWorkoutText(state.blocks, ftp);
-      $('zwoPreview').textContent = buildZwiftZwo();
-      renderCalendar();
-
-      $('chatLog').innerHTML = state.chat.map(m => `<div class="msg ${m.role}"><strong>${m.role==='user'?'Ty':'AI Coach'}:</strong><br>${escapeXml(m.text).replace(/\n/g,'<br>')}</div>`).join('');
-      $('chatLog').scrollTop = $('chatLog').scrollHeight;
     }
 
-    async function intervalsFetch(path, options = {}) {
-      const auth = 'Basic ' + btoa('API_KEY:' + state.apiKey.trim());
+    async function api(path, opts={}) {
       const url = 'https://intervals.icu/api/v1' + path;
       const finalUrl = state.proxyUrl.trim() ? state.proxyUrl.trim() + encodeURIComponent(url) : url;
-      const res = await fetch(finalUrl, { ...options, headers: { Authorization: auth, 'Content-Type': 'application/json', ...(options.headers||{}) } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const txt = await res.text();
-      return txt ? JSON.parse(txt) : {};
+      const r = await fetch(finalUrl, { ...opts, headers:{ Authorization:'Basic '+btoa('API_KEY:'+state.apiKey.trim()), 'Content-Type':'application/json', ...(opts.headers||{}) } });
+      if (!r.ok) throw new Error('HTTP '+r.status);
+      const t = await r.text(); return t ? JSON.parse(t) : {};
     }
 
-    async function sync30Days() {
-      if (!state.apiKey.trim()) { $('statusMsg').textContent = 'Podaj API Key w Ustawieniach.'; return; }
-      const athlete = (state.athleteId || '0').trim() || '0';
-      const newest = isoDateOffset(1), oldest = isoDateOffset(-90);
-      const acts = await intervalsFetch(`/athlete/${athlete}/activities?oldest=${oldest}&newest=${newest}`);
-      state.activities = Array.isArray(acts) ? acts.sort((a,b)=>actDateStr(b).localeCompare(actDateStr(a))) : [];
-      try {
-        const evs = await intervalsFetch(`/athlete/${athlete}/events?oldest=${isoDateOffset(-1)}&newest=${isoDateOffset(14)}`);
-        state.events = Array.isArray(evs) ? evs : [];
-      } catch (_) {}
+    async function syncAll() {
+      if (!state.apiKey.trim()) { $('statusMsg').textContent='Brak klucza API w Ustawieniach.'; return; }
+      const id = state.athleteId.trim() || '0';
+      const acts = await api(`/athlete/${id}/activities?oldest=${isoOffset(-90)}&newest=${isoOffset(1)}`);
+      state.activities = Array.isArray(acts) ? acts : [];
       state.lastSync = new Date().toLocaleString('pl-PL');
-      saveState(); render();
-      $('statusMsg').textContent = `Pobrano ${state.activities.length} aktywności z 90 dni.`;
+      save(); render();
+      $('statusMsg').textContent = `Zsynchronizowano (${state.activities.length}).`;
     }
 
-    async function createWorkoutEvent(dateIso) {
-      const ftp = Number(state.ftp) || 226;
-      const m = calcWorkoutMetrics(state.blocks);
-      const payload = {
-        category: 'WORKOUT', start_date_local: `${dateIso}T00:00:00`, type: 'Ride',
-        name: (state.workoutName || `AI Coach (${m.totalMins}m)`).trim(),
-        description: buildIntervalsWorkoutText(state.blocks, ftp),
-        moving_time: m.totalMins * 60
-      };
-      const athlete = (state.athleteId || '0').trim() || '0';
-      await intervalsFetch(`/athlete/${athlete}/events`, { method: 'POST', body: JSON.stringify(payload) });
-      await sync30Days();
-    }
-
-    function handleChatSend() {
-      const text = $('chatInput').value.trim();
-      if (!text) return;
-      $('chatInput').value = '';
-      state.chat.push({ role: 'user', text });
-      const t = text.toLowerCase();
-      let reply = '';
-      if (/cofnij|undo/.test(t)) {
-        reply = undoLast() ? 'Cofnięto ostatnią zmianę.' : 'Brak zmian do cofnięcia.';
-      } else if (/słab|slab|wykryj|diagnoz/.test(t)) {
-        const w = detectWeaknesses();
-        applyWeaknessWorkout(false);
-        reply = `Wykryto: ${w.weaknesses.map(x=>x.label).join(', ')}. Zastosowano ${w.name}.`;
-      } else {
-        const parsed = parseWorkoutTextToBlocks(text);
-        if (parsed.length) {
-          pushUndo('parser czatu');
-          state.blocks = parsed; state.template = 'Custom'; state.duration = parsed.reduce((s,b)=>s+b.mins,0);
-          reply = `Rozbito na ${parsed.length} bloków (${state.duration} min).`;
-        } else if (/lżej|lzej|zmniejsz/.test(t)) {
-          pushUndo('lżej -10%');
-          state.blocks = state.blocks.map(b => ({ ...b, pct: Math.max(40, Math.round((b.pct||60)*0.9)) }));
-          state.template = 'Custom'; reply = 'Obniżono moc bloków o ~10%.';
-        } else {
-          const pmc = computePmcSeries(state.activities, 90);
-          reply = `CTL ${pmc.last.ctl}, ATL ${pmc.last.atl}, TSB ${pmc.last.tsb}. Wpisz np. „wykryj słabe strony” albo „3x12m 90% / 3m 55%”.`;
-        }
-      }
-      state.chat.push({ role: 'ai', text: reply });
-      saveState(); render();
-    }
-
-    // Bindings
-    document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.tab; saveState(); render(); }));
-    document.querySelectorAll('#settingsSubtabs button').forEach(b => b.addEventListener('click', () => {
-      const target = b.dataset.stab;
-      $('stab-conn').classList.toggle('hidden', target !== 'conn');
-      $('stab-profile').classList.toggle('hidden', target !== 'profile');
-      document.querySelectorAll('#settingsSubtabs button').forEach(x => x.classList.toggle('active', x === b));
-    }));
-    $('pmcInfoBtn').addEventListener('click', () => $('pmcInfoBox').classList.toggle('hidden'));
-    $('garminModeAcuteBtn').addEventListener('click', () => { garminChartMode = 'acute'; render(); });
-    $('garminModeRatioBtn').addEventListener('click', () => { garminChartMode = 'ratio'; render(); });
-    $('applyWeaknessFixBtn').addEventListener('click', () => applyWeaknessWorkout(false));
-    $('openWeaknessInTodayBtn').addEventListener('click', () => applyWeaknessWorkout(true));
-    $('undoBtn').addEventListener('click', () => undoLast());
-    $('clearChatBtn').addEventListener('click', () => { state.chat = [...defaults.chat]; saveState(); render(); });
-    $('clearPendingBtn').addEventListener('click', () => $('pendingBox').classList.add('hidden'));
-    $('sendChatBtn').addEventListener('click', handleChatSend);
-    document.querySelectorAll('#chatChips button').forEach(b => b.addEventListener('click', () => { $('chatInput').value = b.dataset.prompt; handleChatSend(); }));
-    $('exportStateBtn').addEventListener('click', () => navigator.clipboard?.writeText(JSON.stringify({ ftp:state.ftp, blocks:state.blocks }, null, 2)));
-
-    $('templateSelect').addEventListener('change', () => {
-      pushUndo('szablon');
+    document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{ state.activeTab=b.dataset.tab; save(); render(); });
+    $('topSyncBtn').onclick = () => syncAll().catch(e=>$('statusMsg').textContent='Błąd: '+e.message);
+    $('applyWeakBtn').onclick = () => applyWeaknessFix();
+    $('undoBtn').onclick = () => undo();
+    $('templateSelect').onchange = () => {
+      pushUndo();
       state.template = $('templateSelect').value;
-      if (state.template === 'WeaknessFix') { applyWeaknessWorkout(false); return; }
+      if (state.template === 'WeaknessFix') { applyWeaknessFix(); return; }
       if (state.template !== 'Custom') {
-        const type = state.template === 'auto' ? resolveAutoTemplate(computeReadiness(), analyze30d()).type : state.template;
-        state.blocks = normalizeBlocksToMinutes(templateBlocks(type, state.duration), state.duration);
-        state.workoutName = '';
+        const target = state.template === 'auto' ? detectWeaknesses().primary.target : state.template;
+        state.blocks = templateBlocks(target, state.duration);
       }
-      saveState(); render();
-    });
-    $('durationSelect').addEventListener('change', () => {
-      pushUndo('czas');
-      state.duration = Number($('durationSelect').value);
-      state.blocks = normalizeBlocksToMinutes(state.blocks, state.duration);
-      saveState(); render();
-    });
-    $('modeSelect').addEventListener('change', () => { state.mode = $('modeSelect').value; saveState(); render(); });
-    $('workoutNameInput').addEventListener('change', () => { state.workoutName = $('workoutNameInput').value; saveState(); render(); });
-
-    $('addBlockBtn').addEventListener('click', () => { pushUndo('+blok'); state.blocks.push(makeBlock('Blok', 10, 85)); state.template='Custom'; saveState(); render(); });
-    $('addLoopBtn').addEventListener('click', () => {
-      pushUndo('+pętla');
-      const lid = 'loop_' + Math.random().toString(36).slice(2,6);
-      state.blocks.push(
-        makeBlock('Interwał 1', 8, 95, { loopId: lid, loopReps: 3, loopRole: 'work' }),
-        makeBlock('Przerwa 1', 3, 55, { loopId: lid, loopReps: 3, loopRole: 'rest' }),
-        makeBlock('Interwał 2', 8, 95, { loopId: lid, loopReps: 3, loopRole: 'work' }),
-        makeBlock('Przerwa 2', 3, 55, { loopId: lid, loopReps: 3, loopRole: 'rest' }),
-        makeBlock('Interwał 3', 8, 95, { loopId: lid, loopReps: 3, loopRole: 'work' })
-      );
-      state.template='Custom'; state.duration = state.blocks.reduce((s,b)=>s+b.mins,0); saveState(); render();
-    });
-    $('resetTemplateBtn').addEventListener('click', () => { pushUndo('reset'); state.workoutName=''; state.blocks = templateBlocks('SweetSpot', state.duration); saveState(); render(); });
-
-    document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
-      pushUndo('preset');
-      const p = btn.dataset.preset;
-      if (p === 'wu10') state.blocks.unshift(makeBlock('Warmup', 10, 52, { ramp:true, pctEnd:68 }));
-      else if (p === 'cd8') state.blocks.push(makeBlock('Cooldown', 8, 60, { ramp:true, pctEnd:48 }));
-      else if (p === 'ss_loop') state.blocks.push(...parseWorkoutTextToBlocks('3x12m 90% / 3m 55%'));
-      else if (p === 'vo2_loop') state.blocks.push(...parseWorkoutTextToBlocks('5x3m 118% / 3m 55%'));
-      state.template='Custom'; state.duration = state.blocks.reduce((s,b)=>s+b.mins,0); saveState(); render();
-    }));
-
-    $('parseTextBtn').addEventListener('click', () => {
-      const parsed = parseWorkoutTextToBlocks($('quickParserInput').value);
-      if (!parsed.length) { $('statusMsg').textContent = 'Nie rozpoznano formatu (np. 3x12m 90% / 3m 55%).'; return; }
-      pushUndo('parser tekstowy');
-      state.blocks = parsed; state.template='Custom'; state.duration = parsed.reduce((s,b)=>s+b.mins,0);
-      saveState(); render();
-      $('statusMsg').textContent = `Wczytano ${parsed.length} bloków (${state.duration} min).`;
-    });
-
-    $('copyErgTextBtn').addEventListener('click', () => navigator.clipboard?.writeText($('ergStepsPreview').textContent));
-    $('exportZwoBtn').addEventListener('click', () => {
-      const blob = new Blob([buildZwiftZwo()], { type: 'application/xml' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ai_coach.zwo'; a.click();
-    });
-    $('copyZwoBtn').addEventListener('click', () => navigator.clipboard?.writeText(buildZwiftZwo()));
-    $('sendBtn').addEventListener('click', () => createWorkoutEvent(isoDateOffset(0)).catch(e=>$('statusMsg').textContent='Błąd: '+e.message));
-    $('sendZwiftIntervalsBtn').addEventListener('click', () => createWorkoutEvent(isoDateOffset(0)).catch(e=>$('statusMsg').textContent='Błąd: '+e.message));
-    $('replaceTodayBtn').addEventListener('click', () => createWorkoutEvent(isoDateOffset(0)).catch(e=>$('statusMsg').textContent='Błąd: '+e.message));
-
-    $('topSyncBtn').addEventListener('click', () => sync30Days().catch(e=>$('statusMsg').textContent='Błąd: '+e.message));
-    $('syncApiBtn').addEventListener('click', () => sync30Days().catch(e=>$('statusMsg').textContent='Błąd: '+e.message));
-    $('loadEventsBtn').addEventListener('click', () => sync30Days().catch(e=>$('statusMsg').textContent='Błąd: '+e.message));
-    $('calTodayBtn').addEventListener('click', () => { selectedCalIso = isoDateOffset(0); renderCalendar(); });
-    $('shiftWeekBtn').addEventListener('click', () => { state.weekOffset = (state.weekOffset+1)%7; saveState(); render(); });
-    $('closeCalDetailBtn').addEventListener('click', () => $('calDetailModal').classList.add('hidden'));
-
-    $('saveConnBtn').addEventListener('click', () => {
-      state.athleteId=$('athleteId').value.trim()||'0'; state.apiKey=$('apiKey').value.trim();
-      state.proxyUrl=$('proxyUrl').value.trim(); state.llmEndpoint=$('llmEndpoint').value.trim();
-      saveState(); render(); $('connDetailStatus').textContent = 'Zapisano konfigurację API.';
-    });
-    $('testConnBtn').addEventListener('click', async () => {
+      save(); render();
+    };
+    $('durationSelect').onchange = () => { pushUndo(); state.duration=Number($('durationSelect').value); state.blocks=templateBlocks(state.template==='Custom'?'SweetSpot':state.template,state.duration); save(); render(); };
+    $('modeSelect').onchange = () => { state.mode=$('modeSelect').value; save(); render(); };
+    $('workoutNameInput').onchange = () => { state.workoutName=$('workoutNameInput').value; save(); };
+    $('addBlockBtn').onclick = () => { pushUndo(); state.blocks.push(mkBlock('Blok',10,85)); state.template='Custom'; save(); render(); };
+    $('addLoopBtn').onclick = () => { pushUndo(); state.blocks.push(...parseText('3x8m 95% / 3m 55%')); state.template='Custom'; save(); render(); };
+    $('parseTextBtn').onclick = () => { const p=parseText($('quickParserInput').value); if(!p.length)return; pushUndo(); state.blocks=p; state.template='Custom'; save(); render(); };
+    $('exportZwoBtn').onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([zwoText()],{type:'application/xml'})); a.download='ai_coach.zwo'; a.click(); };
+    $('sendBtn').onclick = async () => {
       try {
-        const info = await intervalsFetch(`/athlete/${state.athleteId||'0'}`);
-        $('connAccountStatus').textContent = `Połączono (${info.name||info.id||'OK'})`;
-      } catch (e) { $('connAccountStatus').textContent = 'Błąd: '+e.message; }
-    });
-    $('saveWellnessBtn').addEventListener('click', () => {
-      pushUndo('wellness');
-      state.wellness = { sleep:Number($('sleepInput').value)||7.5, rhr:Number($('rhrInput').value)||52, hrv:Number($('hrvInput').value)||68 };
-      saveState(); render();
-    });
-    $('saveSettingsBtn').addEventListener('click', () => {
-      pushUndo('profil');
-      state.ftp = Number($('ftpInput').value)||226; state.weight = Number($('weightInput').value)||72;
-      saveState(); render(); logDiag(`Zapisano FTP=${state.ftp}W, waga=${state.weight}kg`);
-    });
-    $('clearDataBtn').addEventListener('click', () => { localStorage.removeItem(KEY); location.reload(); });
-
-    $('debriefBtn').addEventListener('click', () => $('debriefModal').classList.remove('hidden'));
-    $('closeDebriefBtn').addEventListener('click', () => $('debriefModal').classList.add('hidden'));
-    $('saveDebriefBtn').addEventListener('click', () => {
-      pushUndo('debrief');
-      state.history.push({ date: new Date().toLocaleDateString('pl-PL'), rpe: Number($('rpeInput').value)||6, note: $('noteInput').value.trim() });
-      $('noteInput').value=''; $('debriefModal').classList.add('hidden'); saveState(); render();
-    });
-    $('analyzeWorkoutBtn').addEventListener('click', () => {
-      const m = calcWorkoutMetrics(state.blocks);
-      const w = detectWeaknesses();
-      lastWorkoutAnalysis = `Trening: ${state.workoutName||state.template} (${m.totalMins}m, IF ${m.ifFactor}, ~${m.tss} TSS)\nSłabe strony: ${w.weaknesses.map(x=>x.label).join(', ')}`;
-      $('analysisContent').innerHTML = `<pre>${escapeXml(lastWorkoutAnalysis)}</pre>`;
-      $('analysisModal').classList.remove('hidden');
-    });
-    $('toastAnalyzeBtn').addEventListener('click', () => $('analyzeWorkoutBtn').click());
-    $('toastDismissBtn').addEventListener('click', () => $('workoutToast').classList.add('hidden'));
-    $('closeAnalysisBtn').addEventListener('click', () => $('analysisModal').classList.add('hidden'));
-    $('saveAnalysisToHistoryBtn').addEventListener('click', () => { state.history.push({ date:new Date().toLocaleDateString('pl-PL'), rpe:7, note:lastWorkoutAnalysis||'' }); $('analysisModal').classList.add('hidden'); saveState(); render(); });
-    $('sendAnalysisToChatBtn').addEventListener('click', () => { state.chat.push({ role:'ai', text:lastWorkoutAnalysis||'' }); state.activeTab='home'; $('analysisModal').classList.add('hidden'); saveState(); render(); });
+        const m=calcMetrics();
+        await api(`/athlete/${state.athleteId||'0'}/events`,{method:'POST',body:JSON.stringify({category:'WORKOUT',start_date_local:isoOffset(0)+'T00:00:00',type:'Ride',name:state.workoutName||`AI Coach (${m.mins}m)`,description:ergText(),moving_time:m.mins*60})});
+        await syncAll(); $('statusMsg').textContent='Wysłano do Intervals.icu.';
+      } catch(e){ $('statusMsg').textContent='Błąd: '+e.message; }
+    };
+    $('debriefBtn').onclick = () => $('debriefModal').classList.remove('hidden');
+    $('closeDebriefBtn').onclick = () => $('debriefModal').classList.add('hidden');
+    $('saveDebriefBtn').onclick = () => { state.history.push({date:isoOffset(0),rpe:Number($('rpeInput').value)||6,note:$('noteInput').value.trim()}); $('noteInput').value=''; $('debriefModal').classList.add('hidden'); save(); render(); };
+    $('analyzeWorkoutBtn').onclick = () => { const m=calcMetrics(), d=detectWeaknesses(); $('analysisContent').textContent=`${state.workoutName||state.template}\nCzas: ${m.mins}m · IF: ${m.ifac} · TSS: ${m.tss}\nSłabe strony: ${d.items.map(x=>x.label).join(', ')}`; $('analysisModal').classList.remove('hidden'); };
+    $('closeAnalysisBtn').onclick = () => $('analysisModal').classList.add('hidden');
+    $('saveConnBtn').onclick = () => { state.athleteId=$('athleteId').value.trim()||'0'; state.apiKey=$('apiKey').value.trim(); state.proxyUrl=$('proxyUrl').value.trim(); save(); render(); $('connAccountStatus').textContent='Zapisano'; };
+    $('testConnBtn').onclick = async () => { try { const info=await api(`/athlete/${state.athleteId||'0'}`); $('connAccountStatus').textContent='OK: '+(info.name||info.id); } catch(e){ $('connAccountStatus').textContent='Błąd: '+e.message; } };
+    $('saveSettingsBtn').onclick = () => { state.ftp=Number($('ftpInput').value)||226; state.weight=Number($('weightInput').value)||72; state.wellness={sleep:Number($('sleepInput').value)||7.5,rhr:Number($('rhrInput').value)||52,hrv:Number($('hrvInput').value)||68}; save(); render(); };
+    $('clearDataBtn').onclick = () => { localStorage.removeItem(KEY); location.reload(); };
 
     render();
-    if (state.apiKey) setTimeout(() => sync30Days().catch(()=>{}), 350);
+    if (state.apiKey) setTimeout(()=>syncAll().catch(()=>{}), 350);
   </script>
 </body>
 </html>
