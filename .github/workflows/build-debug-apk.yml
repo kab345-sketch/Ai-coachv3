@@ -25,21 +25,18 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          build-tools: 34.0.0
-
-      - name: Cache Gradle packages
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-8.7-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/app/build.gradle') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-8.7-
+      - name: Configure Android SDK paths
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          if [ -d "$SDK_ROOT/cmdline-tools/latest/bin" ]; then
+            echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          elif [ -d "$SDK_ROOT/cmdline-tools/16.0/bin" ]; then
+            echo "$SDK_ROOT/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
+          fi
 
       - name: Scaffold Android project
         run: |
@@ -222,6 +219,16 @@ jobs:
           EOF
 
           cp index.html android/app/src/main/assets/index.html
+          echo "sdk.dir=${ANDROID_HOME}" > android/local.properties
+
+      - name: Install Android SDK 34 if missing
+        run: |
+          set -euo pipefail
+          ls -la "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
+          if [ ! -d "$ANDROID_HOME/platforms/android-34" ] || [ ! -d "$ANDROID_HOME/build-tools/34.0.0" ]; then
+            yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+            sdkmanager --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          fi
 
       - name: Ensure Gradle wrapper script exists
         working-directory: android
@@ -232,6 +239,16 @@ jobs:
           fi
           chmod +x gradlew
 
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-8.7-${{ hashFiles('android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/app/build.gradle') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-8.7-
+
       - name: Build Debug APK
         working-directory: android
         run: |
@@ -240,19 +257,18 @@ jobs:
           ./gradlew assembleDebug --no-daemon --warning-mode summary 2>&1 | tee build.log
 
       - name: Print build log on failure
-        if: failure()
+        if: failure() && hashFiles('android/build.log') != ''
         working-directory: android
         run: |
           echo "=== BUILD.LOG ==="
-          cat build.log || true
+          cat build.log
 
       - name: Upload build log on failure
-        if: failure()
+        if: failure() && hashFiles('android/build.log') != ''
         uses: actions/upload-artifact@v4
         with:
           name: gradle-build-log
           path: android/build.log
-          if-no-files-found: ignore
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
